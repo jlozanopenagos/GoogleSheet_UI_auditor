@@ -1,13 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   CheckCircle2,
+  Circle,
   Clock,
   RefreshCw,
   Search,
   Filter,
   ExternalLink,
   Layers,
-  Sparkles,
+  FileText,
   FileEdit,
   AlertCircle,
   Calendar,
@@ -15,6 +16,13 @@ import {
 } from 'lucide-react';
 import { MatrixItem, MatrixCategoryData, ActiveTab } from '../types';
 import { fetchMatrixCategory } from '../services/api';
+
+const STATUS_PRESENTATION = {
+  violet: { label: 'Launched', icon: Calendar },
+  green: { label: 'Ready', icon: CheckCircle2 },
+  yellow: { label: 'Script only', icon: FileText },
+  grey: { label: 'No script', icon: Circle },
+} satisfies Record<MatrixItem['status'], { label: string; icon: typeof Circle }>;
 
 const LANGUAGES = [
   { id: 'english', label: 'English', flag: '🇬🇧' },
@@ -42,7 +50,6 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
   onSelectId,
   onScheduleInCalendar,
   calendarVersion = 0,
-  onError,
 }) => {
   const [selectedLanguage, setSelectedLanguage] = useState<string>('english');
   const [selectedType, setSelectedType] = useState<string>('expression');
@@ -51,6 +58,8 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
   const [items, setItems] = useState<MatrixItem[]>([]);
   const [sheetUrl, setSheetUrl] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const matrixRequest = useRef(0);
   const [cache, setCache] = useState<Record<string, MatrixCategoryData>>({});
 
   // Active / Selected tile for quick inspection popover
@@ -62,25 +71,28 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
 
   // Fetch or load from cache
   const loadCategory = async (lang: string, vtype: string, forceRefresh = false) => {
+    const request = ++matrixRequest.current;
+    setLoadFailed(false);
+    setActiveTileId(null);
     const key = `${lang}_${vtype}`;
     if (!forceRefresh && cache[key]) {
       setItems(cache[key].items);
       setSheetUrl(cache[key].sheet_url || '');
-      setActiveTileId(null);
+      setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
     try {
       const data = await fetchMatrixCategory(lang, vtype);
+      if (matrixRequest.current !== request) return;
       setItems(data.items);
       setSheetUrl(data.sheet_url || '');
       setCache((prev) => ({ ...prev, [key]: data }));
-      setActiveTileId(null);
-    } catch (err: any) {
-      onError(err.message || `Failed to load ${lang} ${vtype} matrix.`);
+    } catch {
+      if (matrixRequest.current === request) setLoadFailed(true);
     } finally {
-      setIsLoading(false);
+      if (matrixRequest.current === request) setIsLoading(false);
     }
   };
 
@@ -126,10 +138,6 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
     const yellowCount = items.filter((i) => i.status === 'yellow').length;
     const greyCount = items.filter((i) => i.status === 'grey').length;
 
-    const violetPct = total > 0 ? Math.round((violetCount / total) * 1000) / 10 : 0;
-    const greenPct = total > 0 ? Math.round((greenCount / total) * 1000) / 10 : 0;
-    const yellowPct = total > 0 ? Math.round((yellowCount / total) * 1000) / 10 : 0;
-    const greyPct = total > 0 ? Math.round((greyCount / total) * 1000) / 10 : 0;
 
     return {
       total,
@@ -137,10 +145,6 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
       greenCount,
       yellowCount,
       greyCount,
-      violetPct,
-      greenPct,
-      yellowPct,
-      greyPct,
     };
   }, [items]);
 
@@ -165,26 +169,27 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
   }, [items, activeTileId]);
 
   return (
-    <div className="flex flex-col gap-6 animate-fadeIn">
+    <div className="flex flex-col gap-6">
       {/* Top Controls: Language & Format Pickers */}
-      <div className="bg-brand-surface/90 border border-brand-border rounded-2xl p-5  backdrop-blur-sm flex flex-col gap-4">
+      <div className="checklist-controls border rounded-2xl p-5 flex flex-col gap-4">
         {/* Row 1: Language Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border/60 pb-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand-ice/60 mr-1 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-brand-sky" />
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-brand-text/60 mr-1 flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-brand-accent" />
               Language:
             </span>
-            <div className="flex items-center gap-1.5 bg-brand-dark/80 p-1 rounded-xl border border-brand-border">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 bg-brand-dark/80 p-1 rounded-xl border border-brand-border">
               {LANGUAGES.map((lang) => (
                 <button
                   key={lang.id}
                   type="button"
+                  aria-pressed={selectedLanguage === lang.id}
                   onClick={() => setSelectedLanguage(lang.id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     selectedLanguage === lang.id
-                      ? 'bg-gradient-to-r from-brand-sky to-brand-amethyst text-white shadow-sm'
-                      : 'text-slate-300 hover:text-white hover:bg-brand-surface'
+                      ? 'workspace-action-primary'
+                      : 'text-brand-text hover:text-brand-text hover:bg-brand-surface'
                   }`}
                 >
                   <span>{lang.flag}</span>
@@ -195,36 +200,37 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
           </div>
 
           {/* External Google Sheet Link */}
-          {sheetUrl && (
+          {!isLoading && !loadFailed && sheetUrl && (
             <a
               href={sheetUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs text-brand-sky hover:text-white bg-brand-card hover:bg-brand-sky/20 border border-brand-border px-3 py-1.5 rounded-xl transition-all"
+              className="flex items-center gap-1.5 text-xs text-brand-accent hover:text-brand-text bg-brand-card hover:bg-brand-accent/20 border border-brand-border px-3 py-1.5 rounded-xl transition-all"
             >
               <span>Open Google Sheet</span>
-              <ExternalLink className="w-3 h-3 text-brand-sky" />
+              <ExternalLink className="w-3 h-3 text-brand-accent" />
             </a>
           )}
         </div>
 
         {/* Row 2: Video Format Buttons & Refresh */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand-ice/60 mr-1">Format:</span>
-            <div className="flex items-center gap-1.5 bg-brand-dark/80 p-1 rounded-xl border border-brand-border">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-brand-text/60 mr-1">Format:</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 bg-brand-dark/80 p-1 rounded-xl border border-brand-border">
               {VIDEO_TYPES.map((vtype) => (
                 <button
                   key={vtype.id}
                   type="button"
+                  aria-pressed={selectedType === vtype.id}
                   onClick={() => setSelectedType(vtype.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     selectedType === vtype.id
-                      ? 'bg-brand-card text-white border border-brand-sky/50 shadow-sm'
-                      : 'text-slate-300 hover:text-white hover:bg-brand-surface'
+                      ? 'bg-brand-card text-brand-text border border-brand-accent/50 '
+                      : 'text-brand-text hover:text-brand-text hover:bg-brand-surface'
                   }`}
                 >
-                  <span className="text-brand-sky font-bold mr-1">[{vtype.code}]</span>
+                  <span className="text-brand-accent font-bold mr-1">[{vtype.code}]</span>
                   <span>{vtype.label}</span>
                 </button>
               ))}
@@ -235,9 +241,9 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             type="button"
             onClick={() => loadCategory(selectedLanguage, selectedType, true)}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-brand-card hover:bg-brand-surface border border-brand-border text-xs font-semibold text-brand-ice rounded-xl transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-brand-card hover:bg-brand-surface border border-brand-border text-xs font-semibold text-brand-text rounded-xl transition-all cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-brand-sky' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-brand-accent' : ''}`} />
             <span>Refresh Sheet</span>
           </button>
         </div>
@@ -249,91 +255,100 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 bg-brand-surface border border-brand-border p-1 rounded-xl">
           <button
             type="button"
+            aria-pressed={filterStatus === 'all'}
             onClick={() => setFilterStatus('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               filterStatus === 'all'
-                ? 'bg-brand-card text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-brand-card text-brand-text '
+                : 'text-brand-muted hover:text-brand-text'
             }`}
           >
-            All IDs{!isLoading && ` (${stats.total})`}
+            All IDs{!isLoading && !loadFailed && ` (${stats.total})`}
           </button>
           <button
             type="button"
+            aria-pressed={filterStatus === 'violet'}
             onClick={() => setFilterStatus('violet')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
               filterStatus === 'violet'
-                ? 'bg-violet-600/35 text-violet-200 border border-violet-400/50 shadow-sm'
-                : 'text-slate-400 hover:text-violet-300'
+                ? 'bg-brand-scheduled/10 text-brand-scheduled border border-brand-scheduled/50 '
+                : 'text-brand-muted hover:text-brand-scheduled'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-violet-400" />
-            <span>Launched{!isLoading && ` (${stats.violetCount})`}</span>
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-brand-scheduled" aria-hidden="true" />
+            <span>Launched{!isLoading && !loadFailed && ` (${stats.violetCount})`}</span>
           </button>
           <button
             type="button"
+            aria-pressed={filterStatus === 'green'}
             onClick={() => setFilterStatus('green')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
               filterStatus === 'green'
-                ? 'bg-emerald-600/30 text-emerald-200 border border-emerald-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-emerald-300'
+                ? 'bg-brand-ready/10 text-brand-ready border border-brand-ready/40 '
+                : 'text-brand-muted hover:text-brand-ready'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>Ready{!isLoading && ` (${stats.greenCount})`}</span>
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand-ready" aria-hidden="true" />
+            <span>Ready{!isLoading && !loadFailed && ` (${stats.greenCount})`}</span>
           </button>
           <button
             type="button"
+            aria-pressed={filterStatus === 'yellow'}
             onClick={() => setFilterStatus('yellow')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
               filterStatus === 'yellow'
-                ? 'bg-amber-500/30 text-amber-200 border border-amber-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-amber-300'
+                ? 'bg-brand-warning/10 text-brand-warning border border-brand-warning/40 '
+                : 'text-brand-muted hover:text-brand-warning'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
-            <span>Script only{!isLoading && ` (${stats.yellowCount})`}</span>
+            <FileText className="h-3.5 w-3.5 shrink-0 text-brand-warning" aria-hidden="true" />
+            <span>Script only{!isLoading && !loadFailed && ` (${stats.yellowCount})`}</span>
           </button>
           <button
             type="button"
+            aria-pressed={filterStatus === 'grey'}
             onClick={() => setFilterStatus('grey')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
               filterStatus === 'grey'
-                ? 'bg-brand-card text-slate-200 border border-brand-border shadow-sm'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-brand-card text-brand-text border border-brand-border '
+                : 'text-brand-muted hover:text-brand-text'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-slate-500" />
-            <span>No script{!isLoading && ` (${stats.greyCount})`}</span>
+            <Circle className="h-3.5 w-3.5 shrink-0 text-brand-missing" aria-hidden="true" />
+            <span>No script{!isLoading && !loadFailed && ` (${stats.greyCount})`}</span>
           </button>
         </div>
 
         {/* Quick Search */}
-        <div className="relative min-w-[240px]">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-brand-ice/40" />
+        <div className="w-full sm:w-72">
+          <label htmlFor="checklist-search" className="mb-1 block text-xs font-semibold text-brand-muted">Search IDs</label>
+          <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-brand-text/40" />
           <input
             type="text"
+            id="checklist-search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by ID, topic, or title..."
-            className="w-full pl-9 pr-3 py-1.5 bg-brand-surface border border-brand-border focus:border-brand-sky rounded-xl text-xs text-white placeholder-brand-ice/30 focus:outline-none mono-font"
+            placeholder="ID, topic, or title"
+            className="w-full pl-9 pr-3 py-1.5 bg-brand-surface border border-brand-border focus:border-brand-accent rounded-xl text-xs text-brand-text placeholder-brand-muted mono-font"
           />
+          </div>
         </div>
       </div>
 
       {/* Selected Tile Quick Action Banner (When a tile is clicked) */}
-      {activeItem && (
-        <div className="bg-brand-card border-2 border-brand-sky/60 rounded-2xl p-4  flex flex-wrap items-center justify-between gap-4 animate-slideDown">
+      {!isLoading && !loadFailed && activeItem && (
+        <div key={activeItem.id} className="motion-detail bg-brand-card border-2 border-brand-accent/60 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div
               className={`w-11 h-11 rounded-xl flex items-center justify-center font-extrabold mono-font text-sm border ${
                 activeItem.status === 'violet'
-                  ? 'bg-violet-600/35 text-violet-200 border-violet-400/70'
+                  ? 'bg-brand-scheduled/10 text-brand-scheduled border-brand-scheduled/70'
                   : activeItem.status === 'green'
-                  ? 'bg-emerald-600/30 text-emerald-200 border-emerald-500/60'
+                  ? 'bg-brand-ready/10 text-brand-ready border-brand-ready/60'
                   : activeItem.status === 'yellow'
-                  ? 'bg-amber-500/30 text-amber-200 border-amber-500/60'
-                  : 'bg-brand-surface text-slate-300 border-brand-border'
+                  ? 'bg-brand-warning/10 text-brand-warning border-brand-warning/60'
+                  : 'bg-brand-surface text-brand-text border-brand-border'
               }`}
             >
               {activeItem.id}
@@ -341,16 +356,16 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold text-white">{activeItem.expression || 'No title'}</span>
+                <span className="text-sm font-bold text-brand-text">{activeItem.expression || 'No title'}</span>
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                     activeItem.status === 'violet'
-                      ? 'bg-violet-500/25 text-violet-200 border border-violet-400/50'
+                      ? 'bg-brand-scheduled/10 text-brand-scheduled border border-brand-scheduled/50'
                       : activeItem.status === 'green'
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      ? 'bg-brand-ready/20 text-brand-ready border border-brand-ready/40'
                       : activeItem.status === 'yellow'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                      : 'bg-slate-700/40 text-slate-400 border border-slate-600/40'
+                      ? 'bg-brand-warning/20 text-brand-warning border border-brand-warning/40'
+                      : 'bg-brand-missing/40 text-brand-muted border border-brand-missing/40'
                   }`}
                 >
                   {activeItem.status === 'violet'
@@ -362,17 +377,17 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
                     : 'Needs Script'}
                 </span>
               </div>
-              <div className="text-xs text-brand-ice/60 mt-0.5 flex flex-wrap items-center gap-3">
+              <div className="text-xs text-brand-text/60 mt-0.5 flex flex-wrap items-center gap-3">
                 <span>Col D (Script): {activeItem.has_script_changed ? '✓ Filled' : '✗ Empty'}</span>
                 <span>Col E (Checked): {activeItem.script_ready ? '✓ Ready' : '○ Pending'}</span>
                 <span>Col I (Description): {activeItem.has_short_description ? '✓ Filled' : '✗ Empty'}</span>
                 <span>Col J (Title): {activeItem.has_short_title ? '✓ Filled' : '✗ Empty'}</span>
                 {activeItem.launch_date && (
-                  <span className="text-violet-300 font-semibold">Launch: {activeItem.launch_date}</span>
+                  <span className="text-brand-scheduled font-semibold">Launch: {activeItem.launch_date}</span>
                 )}
               </div>
               {activeItem.short_title && (
-                <div className="text-xs text-brand-sky/90 mt-1 truncate max-w-2xl">
+                <div className="text-xs text-brand-accent/90 mt-1 truncate max-w-2xl">
                   Title: "{activeItem.short_title}"
                 </div>
               )}
@@ -384,7 +399,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
               <button
                 type="button"
                 onClick={() => onScheduleInCalendar(activeItem.id)}
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-95 text-white rounded-xl text-xs font-bold shadow-md shadow-violet-600/25 transition-all cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2 workspace-action-primary rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{activeItem.status === 'violet' ? 'View / Move in Calendar' : 'Schedule in Calendar'}</span>
@@ -394,9 +409,9 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectId(activeItem.id, 'script_auditor')}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-brand-surface hover:bg-brand-dark border border-brand-border hover:border-brand-sky text-xs font-semibold text-white rounded-xl transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-brand-surface hover:bg-brand-dark border border-brand-border hover:border-brand-accent text-xs font-semibold text-brand-text rounded-xl transition-all cursor-pointer"
             >
-              <FileEdit className="w-3.5 h-3.5 text-brand-sky" />
+              <FileEdit className="w-3.5 h-3.5 text-brand-accent" />
               <span>Open in Script Auditor</span>
             </button>
 
@@ -405,11 +420,11 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
               onClick={() => onSelectId(activeItem.id, 'description_creation')}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeItem.status === 'yellow'
-                  ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-black shadow-md shadow-amber-500/20 hover:from-amber-400 hover:to-yellow-400'
-                  : 'bg-brand-surface hover:bg-brand-dark border border-brand-border text-white'
+                  ? 'bg-brand-warning text-brand-on-accent hover:bg-brand-warning/85'
+                  : 'bg-brand-surface hover:bg-brand-dark border border-brand-border text-brand-text'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <FileText className="w-3.5 h-3.5" />
               <span>Open in Title &amp; Description</span>
             </button>
           </div>
@@ -419,16 +434,26 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
       {/* Main Bingo Matrix Grid */}
       <div className="bg-brand-surface/50 border border-brand-border rounded-2xl p-6 min-h-[300px]">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center p-16 text-center">
-            <RefreshCw className="w-8 h-8 text-brand-sky animate-spin mb-3" />
-            <p className="text-sm font-semibold text-white">Loading IDs from Google Sheets...</p>
-            <p className="text-xs text-brand-ice/60 mt-1">Reading Column D, Column I, and YouTube Launch Calendar state</p>
+          <div role="status" className="flex flex-col items-center justify-center p-8 text-center">
+            <RefreshCw className="w-8 h-8 text-brand-accent animate-spin mb-3" />
+            <p className="text-sm font-semibold text-brand-text">Loading IDs from Google Sheets...</p>
+            <p className="text-xs text-brand-text/60 mt-1">Reading Column D, Column I, and YouTube Launch Calendar state</p>
           </div>
+        ) : loadFailed ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-sm">Couldn’t load the ID checklist.</p>
+            <button type="button" className="workspace-action" onClick={() => loadCategory(selectedLanguage, selectedType, true)}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Retry
+            </button>
+          </div>
+        ) : items.length === 0 ? (
+          <p className="text-sm text-brand-muted">No IDs in this language and format yet.</p>
         ) : filteredItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-16 text-center text-slate-400">
-            <Filter className="w-8 h-8 text-brand-amethyst mb-3" />
-            <p className="text-sm font-semibold text-white">No IDs match the current filter</p>
-            <p className="text-xs text-brand-ice/50 mt-1">Try clearing the search query or switching filters</p>
+          <div className="flex flex-col items-center justify-center p-16 text-center text-brand-muted">
+            <Filter className="w-8 h-8 text-brand-accent mb-3" />
+            <p className="text-sm font-semibold text-brand-text">No IDs match the current filter</p>
+            <p className="text-xs text-brand-text/50 mt-1">Try clearing the search query or switching filters</p>
           </div>
         ) : (
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2.5">
@@ -436,25 +461,21 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
               const isSelected = activeTileId === item.id;
 
               // Color styles per 4-state lifecycle
+              const { icon: StatusIcon, label } = STATUS_PRESENTATION[item.status];
               let tileClass = '';
-              let badgeColor = '';
 
               if (item.status === 'violet') {
                 // VIOLET: Scheduled / Launched on YouTube Calendar
-                tileClass = 'bg-violet-600/35 text-violet-200 border-violet-400/60 shadow-sm shadow-violet-500/20 hover:bg-violet-600/50 hover:border-violet-300 hover:scale-105';
-                badgeColor = 'bg-violet-400';
+                tileClass = 'bg-brand-scheduled/10 text-brand-scheduled border-brand-scheduled/60   hover:bg-brand-scheduled/20 hover:border-brand-scheduled';
               } else if (item.status === 'green') {
                 // GREEN: Col D filled AND Col I filled
-                tileClass = 'bg-emerald-600/30 text-emerald-200 border-emerald-500/50 shadow-sm shadow-emerald-500/15 hover:bg-emerald-600/45 hover:border-emerald-400 hover:scale-105';
-                badgeColor = 'bg-emerald-400';
+                tileClass = 'bg-brand-ready/10 text-brand-ready border-brand-ready/50   hover:bg-brand-ready/20 hover:border-brand-ready';
               } else if (item.status === 'yellow') {
                 // YELLOW: Col D filled, Col I empty
-                tileClass = 'bg-amber-500/25 text-amber-200 border-amber-500/50 shadow-sm shadow-amber-500/15 hover:bg-amber-500/40 hover:border-amber-400 hover:scale-105';
-                badgeColor = 'bg-amber-400';
+                tileClass = 'bg-brand-warning/10 text-brand-warning border-brand-warning/50   hover:bg-brand-warning/20 hover:border-brand-warning';
               } else {
                 // GREY: Col D empty
-                tileClass = 'bg-brand-card/75 text-slate-400 border-brand-border hover:border-brand-sky/60 hover:text-white hover:bg-brand-surface hover:scale-105';
-                badgeColor = 'bg-slate-500/50';
+                tileClass = 'bg-brand-card/75 text-brand-missing border-brand-border hover:border-brand-accent/60 hover:text-brand-text hover:bg-brand-surface';
               }
 
               return (
@@ -462,7 +483,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
                   type="button"
                   key={item.id}
                   aria-pressed={isSelected}
-                  aria-label={`${item.id} · ${{ violet: 'Launched', green: 'Ready', yellow: 'Script only', grey: 'No script' }[item.status]}`}
+                  aria-label={`${item.id} · ${STATUS_PRESENTATION[item.status].label}`}
                   title={`${item.id}: ${item.expression || 'No title'}\nTitle (Col J): ${
                     item.short_title || 'Empty'
                   }\nStatus: ${
@@ -477,166 +498,24 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
                   onClick={() => handleTileClick(item)}
                   onDoubleClick={() => handleTileDoubleClick(item)}
                   className={`
-                    relative group h-12 w-full flex items-center justify-center rounded-xl font-bold mono-font text-sm
-                    select-none transition-all duration-150 cursor-pointer border
+                    relative group min-h-14 w-full flex flex-col items-center justify-center gap-0.5 rounded-md font-bold mono-font text-sm
+                    select-none motion-colors cursor-pointer border
                     ${tileClass}
-                    ${isSelected ? 'ring-2 ring-brand-sky border-brand-sky scale-105  shadow-brand-sky/20 z-10' : ''}
+                    ${isSelected ? 'ring-2 ring-brand-accent border-brand-accent z-10' : ''}
                   `}
                 >
-                  {/* ID Code ONLY */}
                   <span className="tracking-tight">{item.id}</span>
-
-                  {/* Status Indicator Dot */}
-                  <span className={`absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full ${badgeColor}`} />
+                  <span className="flex items-center justify-center gap-1 font-sans text-[10px] font-medium">
+                    <StatusIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    {label}
+                  </span>
                 </button>
               );
             })}
           </div>
         )}
 
-        {/* Footer Legend */}
-        <div className="mt-6 pt-4 border-t border-brand-border/40 flex flex-wrap items-center justify-between text-xs text-brand-ice/60 gap-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-violet-500/40 border border-violet-400/70" />
-              <strong className="text-violet-300">Launched:</strong> On the calendar
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-emerald-500/30 border border-emerald-500/60" />
-              <strong className="text-emerald-300">Green:</strong> Ready (Col D + Col I filled)
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-amber-500/30 border border-amber-500/60" />
-              <strong className="text-amber-300">Yellow:</strong> Script ready (Col D filled, Col I empty)
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-brand-card border border-brand-border" />
-              <strong className="text-slate-400">Grey:</strong> No script (Col D empty)
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 text-[11px] text-brand-sky font-medium">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Select an ID to inspect and open it</span>
-          </div>
-        </div>
       </div>
-      {!isLoading && items.length > 0 && (
-        <details className="border-t border-brand-border pt-3">
-          <summary className="cursor-pointer py-2 text-sm font-semibold text-brand-ice">Production &amp; launch summary</summary>
-      {/* Progress & 3-State Metrics Dashboard */}
-      <div className="bg-brand-surface/80 border border-brand-border rounded-2xl p-5  flex flex-col lg:flex-row items-center justify-between gap-6">
-        {/* Left: 4-State Metric Counters */}
-        <div className="flex flex-wrap items-center gap-5 sm:gap-6 w-full lg:w-auto">
-          <div>
-            <div className="text-[11px] uppercase tracking-wider text-brand-ice/50 font-bold">Total IDs</div>
-            <div className="text-2xl font-extrabold text-white mono-font">{stats.total}</div>
-          </div>
-
-          <div className="h-8 w-[1px] bg-brand-border hidden sm:block" />
-
-          {/* Violet Metric */}
-          <div className="flex flex-col">
-            <div className="text-[11px] uppercase tracking-wider text-violet-400 font-bold flex items-center gap-1">
-              <Rocket className="w-3.5 h-3.5" />
-              Launched
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold text-violet-300 mono-font">{stats.violetCount}</span>
-              <span className="text-xs text-violet-400/70 font-semibold mono-font">({stats.violetPct}%)</span>
-            </div>
-            <span className="text-[10px] text-brand-ice/50">On Launch Calendar</span>
-          </div>
-
-          <div className="h-8 w-[1px] bg-brand-border hidden sm:block" />
-
-          {/* Green Metric */}
-          <div className="flex flex-col">
-            <div className="text-[11px] uppercase tracking-wider text-emerald-400 font-bold flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Ready
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold text-emerald-300 mono-font">{stats.greenCount}</span>
-              <span className="text-xs text-emerald-400/70 font-semibold mono-font">({stats.greenPct}%)</span>
-            </div>
-            <span className="text-[10px] text-brand-ice/50">Script + Description ready</span>
-          </div>
-
-          <div className="h-8 w-[1px] bg-brand-border hidden sm:block" />
-
-          {/* Yellow Metric */}
-          <div className="flex flex-col">
-            <div className="text-[11px] uppercase tracking-wider text-amber-400 font-bold flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              Script only
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold text-amber-300 mono-font">{stats.yellowCount}</span>
-              <span className="text-xs text-amber-400/70 font-semibold mono-font">({stats.yellowPct}%)</span>
-            </div>
-            <span className="text-[10px] text-brand-ice/50">Col D ready · Col I missing</span>
-          </div>
-
-          <div className="h-8 w-[1px] bg-brand-border hidden sm:block" />
-
-          {/* Grey Metric */}
-          <div className="flex flex-col">
-            <div className="text-[11px] uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              No script
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold text-slate-300 mono-font">{stats.greyCount}</span>
-              <span className="text-xs text-slate-400/70 font-semibold mono-font">({stats.greyPct}%)</span>
-            </div>
-            <span className="text-[10px] text-brand-ice/50">Col D empty</span>
-          </div>
-        </div>
-
-        {/* Right: Multi-Segmented Progress Bar */}
-        <div className="flex-1 max-w-lg w-full flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-brand-ice/70">Production & Launch Readiness</span>
-            <div className="flex items-center gap-3 text-[11px] mono-font">
-              <span className="text-violet-400 font-bold">{stats.violetPct}% Launched</span>
-              <span className="text-emerald-400 font-bold">{stats.greenPct}% Ready</span>
-              <span className="text-amber-400 font-bold">{stats.yellowPct}% Scripted</span>
-            </div>
-          </div>
-
-          {/* Multi-segmented Bar */}
-          <div className="w-full h-3.5 bg-brand-dark rounded-full overflow-hidden border border-brand-border/80 flex">
-            {/* Violet Segment */}
-            <div
-              className="h-full bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500 transition-all duration-300 shadow-sm"
-              style={{ width: `${stats.violetPct}%` }}
-              title={`Launched: ${stats.violetCount} (${stats.violetPct}%)`}
-            />
-            {/* Green Segment */}
-            <div
-              className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300 shadow-sm"
-              style={{ width: `${stats.greenPct}%` }}
-              title={`Ready: ${stats.greenCount} (${stats.greenPct}%)`}
-            />
-            {/* Yellow Segment */}
-            <div
-              className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-300 shadow-sm"
-              style={{ width: `${stats.yellowPct}%` }}
-              title={`Yellow: ${stats.yellowCount} (${stats.yellowPct}%)`}
-            />
-            {/* Grey Segment */}
-            <div
-              className="h-full bg-slate-700/60 transition-all duration-300"
-              style={{ width: `${stats.greyPct}%` }}
-              title={`Grey: ${stats.greyCount} (${stats.greyPct}%)`}
-            />
-          </div>
-        </div>
-      </div>
-
-        </details>
-      )}
     </div>
   );
 };

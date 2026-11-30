@@ -70,6 +70,21 @@ describe('IdChecklistView', () => {
     });
   });
 
+  it('distinguishes a failed request from an empty list and keeps the search on retry', async () => {
+    vi.mocked(api.fetchMatrixCategory).mockRejectedValueOnce(new Error('Unexpected end of JSON input'));
+    render(<IdChecklistView onSelectId={onSelectId} onError={onError} onSuccess={onSuccess} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load the ID checklist.');
+    expect(screen.queryByText('All IDs (0)')).not.toBeInTheDocument();
+    expect(screen.queryByText('No IDs match the current filter')).not.toBeInTheDocument();
+    const search = screen.getByRole('textbox', { name: 'Search IDs' });
+    fireEvent.change(search, { target: { value: 'EE02' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: 'EE02 · Ready' })).toBeInTheDocument();
+    expect(search).toHaveValue('EE02');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('renders 4-state Violet/Green/Yellow/Grey Bingo counters and routes ready tiles to Calendar', async () => {
     render(
       <IdChecklistView
@@ -85,6 +100,10 @@ describe('IdChecklistView', () => {
     expect(screen.getByText('Ready (1)')).toBeInTheDocument();
     expect(screen.getByText('Script only (1)')).toBeInTheDocument();
     expect(screen.getByText('No script (1)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'EE01 · Launched' })).toHaveTextContent('Launched');
+    expect(screen.getByRole('button', { name: 'EE02 · Ready' })).toHaveTextContent('Ready');
+    expect(screen.getByRole('button', { name: 'EE03 · Script only' })).toHaveTextContent('Script only');
+    expect(screen.getByRole('button', { name: 'EE04 · No script' })).toHaveTextContent('No script');
 
     // Clicking green tile EE02 shows inspection banner with Schedule in Calendar button & Col J title status
     fireEvent.click(screen.getByText('EE02'));

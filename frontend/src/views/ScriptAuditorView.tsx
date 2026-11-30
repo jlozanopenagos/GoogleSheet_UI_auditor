@@ -1,5 +1,6 @@
+import { useFieldHighlight } from '../hooks/useFieldHighlight';
 import React, { useState, useEffect } from 'react';
-import { Copy, Check, Save, Loader2, Calendar, FileText, Sparkles, ExternalLink } from 'lucide-react';
+import { ChevronDown, Copy, Check, Save, FileText, Pencil, Loader2, Calendar, Sparkles, ExternalLink } from 'lucide-react';
 import { ScriptRecord } from '../types';
 import { updateScriptFields, doctorScriptWithGemini } from '../services/api';
 
@@ -16,8 +17,16 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
   onError,
   onSuccess,
 }) => {
+  const revisionHighlight = useFieldHighlight<HTMLTextAreaElement>(script?.ID);
   const [showReference, setShowReference] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [lastSavedId, setLastSavedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!lastSavedId) return;
+    const timeout = window.setTimeout(() => setLastSavedId(null), 2500);
+    return () => window.clearTimeout(timeout);
+  }, [lastSavedId]);
   const [initialScriptChanged, setInitialScriptChanged] = useState('');
   const [scriptChanged, setScriptChanged] = useState('');
   const [initialScriptReady, setInitialScriptReady] = useState(false);
@@ -44,15 +53,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
 
   if (!script) {
     return (
-      <div className="flex flex-col items-center justify-center p-16 text-center bg-brand-surface/70 border border-brand-border rounded-2xl shadow-xl">
-        <div className="w-16 h-16 rounded-2xl bg-brand-card flex items-center justify-center mb-4 border border-brand-border">
-          <FileText className="w-8 h-8 text-brand-amethyst" />
-        </div>
-        <h3 className="text-lg font-bold text-white tracking-tight">No script selected</h3>
-        <p className="text-sm text-brand-ice/60 max-w-md mt-1">
-          Use the search bar above with a script ID (such as <span className="mono-font text-brand-sky font-semibold">EE01</span> or <span className="mono-font text-brand-sky font-semibold">FG03</span>) to locate and audit a script.
-        </p>
-      </div>
+      <p className="text-sm text-brand-text/80">Open a script to compare the original with its revision.</p>
     );
   }
 
@@ -98,6 +99,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
       });
 
       setScriptChanged(res.doctored_script);
+      revisionHighlight.highlight();
       onSuccess(`Script doctored with Gemini (${res.word_count} words). Click 'Save revisions' to push to Google Sheets.`);
     } catch (err: any) {
       onError(err.message || 'Failed to doctor script with Gemini.');
@@ -128,6 +130,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
       setInitialScriptChanged(scriptChanged);
       setInitialScriptReady(scriptReady);
       setInitialScriptDate(scriptDate);
+      setLastSavedId(script.ID);
       onScriptUpdated(updated);
       onSuccess(`Successfully updated script revisions and status for ${script.ID} in Google Sheets.`);
     } catch (err: any) {
@@ -140,20 +143,20 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Target Expression & ID Header Label */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-brand-surface border border-brand-border p-4.5 rounded-2xl shadow-xl">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 record-context border rounded-2xl px-4 py-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-card text-brand-sky border border-brand-border mono-font">
+            <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-card text-brand-accent border border-brand-border mono-font">
               {formatTag(script)}
             </span>
             {script.row_number && (
-              <span className="text-xs text-slate-400 mono-font font-medium">
+              <span className="text-xs text-brand-muted mono-font font-medium">
                 Row #{script.row_number}
               </span>
             )}
           </div>
-          <h2 className="text-lg font-bold text-white mt-1.5 tracking-tight">
-            Editing <span className="text-brand-sky mono-font font-extrabold">{script.ID}</span> · <span className="text-slate-200 font-medium">"{script.expression || 'No expression label'}"</span>
+          <h2 key={script.ID} className="motion-appear text-lg font-bold text-brand-text mt-1.5 tracking-tight">
+            Editing <span className="text-brand-accent mono-font font-extrabold">{script.ID}</span> · <span className="text-brand-text font-medium">"{script.expression || 'No expression label'}"</span>
           </h2>
         </div>
 
@@ -162,7 +165,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
             href={script.sheet_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs text-brand-sky hover:text-white bg-brand-card border border-brand-border px-3 py-1.5 rounded-xl hover:border-brand-sky transition-colors font-semibold"
+            className="flex items-center gap-1.5 text-xs text-brand-accent hover:text-brand-text bg-brand-card border border-brand-border px-3 py-1.5 rounded-xl hover:border-brand-accent transition-colors font-semibold"
           >
             <span>Open in Google Sheet</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -173,27 +176,28 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
       {/* Side-by-Side Dual Script Comparison */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
         {/* Left Column: Column C (Original Script - Read Only) */}
-        <button type="button" className="lg:hidden order-2 w-fit px-3 py-2 text-sm font-semibold text-brand-sky" aria-expanded={showReference} aria-controls="editor-reference" onClick={() => setShowReference(!showReference)}>
+        <button type="button" className="reference-toggle lg:hidden order-2 w-fit px-3 py-2 text-sm font-semibold text-brand-accent" aria-expanded={showReference} aria-controls="editor-reference" onClick={() => setShowReference(!showReference)}>
+              <ChevronDown className="size-4" aria-hidden="true" />
               {showReference ? 'Hide original script' : 'Show original script'}
             </button>
             <div id="editor-reference" className={`${showReference ? 'flex' : 'hidden'} lg:flex order-3 lg:order-none min-w-0 flex-col border border-brand-border rounded-xl p-4`}>
           <div className="flex items-center justify-between pb-3 border-b border-brand-border mb-3">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-brand-amethyst"></span>
-              <h3 className="font-bold text-sm text-brand-ice">
-                Original script <span className="text-xs text-brand-ice/75 font-normal">(read-only)</span>
+              <FileText className="h-4 w-4 text-brand-muted" aria-hidden="true" />
+              <h3 className="font-bold text-sm text-brand-text">
+                Original script <span className="text-xs text-brand-text/75 font-normal">(read-only)</span>
               </h3>
             </div>
             <button
               onClick={handleCopyOriginal}
               disabled={!script.script}
-              className="flex items-center gap-1.5 px-3 py-1 bg-brand-card hover:bg-brand-wine/70 border border-brand-border/60 hover:border-brand-amethyst/60 disabled:opacity-40 text-xs font-semibold text-brand-ice rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1 bg-brand-card hover:bg-brand-accent/10 border border-brand-border/60 hover:border-brand-accent/60 disabled:opacity-40 text-xs font-semibold text-brand-text rounded-lg transition-colors"
               title="Copy original script"
             >
               {copied ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-brand-sky" />
-                  <span className="text-brand-sky">Copied!</span>
+                  <Check className="motion-confirm w-3.5 h-3.5 text-brand-accent" />
+                  <span className="text-brand-accent">Copied!</span>
                 </>
               ) : (
                 <>
@@ -209,27 +213,27 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
               readOnly
               value={script.script || ''}
               placeholder="(Original script in Column C is empty)"
-              className="w-full h-full min-h-[220px] p-4 bg-brand-input border border-brand-border rounded-xl text-brand-ice/90 text-sm leading-relaxed resize-y focus:outline-none selection:bg-brand-amethyst/40 cursor-text"
+              className="w-full h-full min-h-[220px] p-4 bg-brand-input border border-brand-border rounded-xl text-brand-text/90 text-sm leading-relaxed resize-y selection:bg-brand-accent/40 cursor-text"
             />
           </div>
 
-          <div className="mt-3 flex items-center justify-between text-xs text-brand-ice/75">
+          <div className="mt-3 flex items-center justify-between text-xs text-brand-text/75">
             <span>Word count: {script.script ? script.script.trim().split(/\s+/).length : 0} words</span>
             <span>Character count: {script.script.length}</span>
           </div>
         </div>
 
         {/* Right Column: Column D (SCRIPT_CHANGED - Editable) */}
-        <div className="flex min-w-0 flex-col bg-brand-surface border border-brand-border rounded-xl p-4">
+        <div className="flex min-w-0 flex-col editing-panel border rounded-xl p-4">
           <div className="flex items-center justify-between pb-3 border-b border-brand-border mb-3">
             <div className="flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${hasUnsavedChanges ? 'bg-brand-sky animate-pulse' : 'bg-brand-amethyst'}`}></span>
-              <h3 className="font-bold text-sm text-white">
-                Script revision <span className="text-xs text-brand-sky font-normal">(editable)</span>
+              <Pencil className="h-4 w-4 text-brand-accent" aria-hidden="true" />
+              <h3 className="font-bold text-sm text-brand-text">
+                Script revision <span className="text-xs text-brand-accent font-normal">(editable)</span>
               </h3>
             </div>
             {hasUnsavedChanges && (
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-wine text-brand-ice border border-brand-mulberry">
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-warning/10 text-brand-text border border-brand-warning/40">
                 Unsaved edits
               </span>
             )}
@@ -237,29 +241,30 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
 
           <div className="relative flex-1 min-h-[220px]">
             <textarea
+              ref={revisionHighlight.ref}
               aria-label="Script revision"
               value={scriptChanged}
               onChange={(e) => setScriptChanged(e.target.value)}
               disabled={isUpdating || isDoctoring}
               placeholder={placeholderText}
-              className="w-full h-full min-h-[220px] p-4 pr-12 bg-brand-input border border-brand-border focus:border-brand-sky rounded-xl text-white text-sm leading-relaxed resize-y focus:outline-none focus:ring-2 focus:ring-brand-sky/40 transition-all"
+              className="w-full h-full min-h-[220px] p-4 editing-field border focus:border-brand-accent rounded-xl text-brand-text text-sm leading-relaxed resize-y focus:ring-2 focus:ring-brand-accent/40 transition-all"
             />
-            {/* Gemini Script Doctor button in the top right corner */}
-            <button
-              onClick={handleDoctorScript}
-              disabled={isDoctoring || isUpdating || !script.script}
-              title="change the script with Gemini"
-              className="absolute top-3 right-3 p-2 bg-gradient-to-br from-brand-mulberry/60 via-brand-amethyst/60 to-brand-sky/60 hover:from-brand-mulberry hover:to-brand-amethyst border border-brand-amethyst/70 hover:border-brand-sky rounded-xl text-brand-ice hover:text-white shadow-lg shadow-black/30 backdrop-blur-sm transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed group z-10"
-            >
-              {isDoctoring ? (
-                <Loader2 className="w-4 h-4 animate-spin text-brand-ice" />
-              ) : (
-                <Sparkles className="w-4 h-4 text-brand-ice group-hover:rotate-12 group-hover:scale-110 transition-transform duration-200" />
-              )}
-            </button>
           </div>
+          <button
+            onClick={handleDoctorScript}
+            disabled={isDoctoring || isUpdating || !script.script}
+            title="change the script with Gemini"
+            className="workspace-action mt-2 self-start"
+          >
+            {isDoctoring ? (
+              <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
+            ) : (
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+            )}
+            {isDoctoring ? 'Rewriting…' : 'Rewrite with Gemini'}
+          </button>
 
-          <div className="mt-3 flex items-center justify-between text-xs text-brand-ice/75">
+          <div className="mt-3 flex items-center justify-between text-xs text-brand-text/75">
             <span>Word count: {scriptChanged ? scriptChanged.trim().split(/\s+/).length : 0} words</span>
             <span>Character count: {scriptChanged.length}</span>
           </div>
@@ -271,7 +276,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
               <label
                 className={`flex items-center gap-3 p-3.5 rounded-xl border transition-all ${
                   hasScriptChanged || scriptChanged.trim().length > 0
-                    ? 'bg-brand-card border-brand-border hover:border-brand-amethyst/60 cursor-pointer'
+                    ? 'bg-brand-card border-brand-border hover:border-brand-accent/60 cursor-pointer'
                     : 'bg-brand-card/40 border-brand-border/40 opacity-40 cursor-not-allowed'
                 }`}
               >
@@ -280,13 +285,13 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
                   checked={scriptReady}
                   onChange={(e) => setScriptReady(e.target.checked)}
                   disabled={isUpdating || (!hasScriptChanged && scriptChanged.trim().length === 0)}
-                  className="w-4 h-4 rounded text-brand-mulberry bg-brand-dark border-brand-border focus:ring-brand-amethyst focus:ring-offset-brand-dark"
+                  className="w-4 h-4 rounded accent-brand-accent bg-brand-dark border-brand-border focus:ring-brand-accent focus:ring-offset-brand-dark"
                 />
                 <div className="flex flex-col">
-                  <span className="text-xs font-bold text-brand-ice">
+                  <span className="text-xs font-bold text-brand-text">
                     Ready for production
                   </span>
-                  <span className="text-[11px] text-brand-ice/60">
+                  <span className="text-[11px] text-brand-text/60">
                     Mark script finalized for production
                   </span>
                 </div>
@@ -301,11 +306,11 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-brand-ice flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-brand-sky" />
+                  <span className="text-xs font-bold text-brand-text flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-brand-accent" />
                     Scheduled date
                   </span>
-                  <span className="text-[10px] text-brand-ice/75 mono-font">DD/MM/YY</span>
+                  <span className="text-[10px] text-brand-text/75 mono-font">DD/MM/YY</span>
                 </div>
                 <input
                   type="text"
@@ -315,30 +320,33 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
                   placeholder="31/01/26"
                   maxLength={10}
                   disabled={isUpdating || (!hasScriptChanged && scriptChanged.trim().length === 0)}
-                  className="w-full px-2.5 py-1.5 bg-brand-input border border-brand-border focus:border-brand-sky rounded-lg text-xs font-semibold text-white placeholder-brand-ice/30 focus:outline-none focus:ring-1 focus:ring-brand-sky mono-font"
+                  className="w-full px-2.5 py-1.5 bg-brand-input border border-brand-border focus:border-brand-accent rounded-lg text-xs font-semibold text-brand-text placeholder-brand-muted focus:ring-1 focus:ring-brand-accent mono-font"
                 />
               </div>
             </div>
 
-            <div className="editor-actions sticky bottom-0 z-20 bg-brand-surface py-2">
-            <p role="status" className="mb-1 text-xs text-brand-ice/80">{hasUnsavedChanges ? 'Unsaved changes' : 'No unsaved changes'}</p>
+            <div className="editor-actions sticky bottom-0 z-20 editing-footer py-2">
+            <p role="status" className="mb-1 flex items-center gap-1.5 text-xs text-brand-text/80">
+              {!hasUnsavedChanges && lastSavedId === script.ID && <Check className="motion-confirm h-4 w-4 text-brand-ready" aria-hidden="true" />}
+              {hasUnsavedChanges ? 'Unsaved changes' : lastSavedId === script.ID ? 'Saved to Google Sheets' : 'No unsaved changes'}
+            </p>
             <button
               onClick={handleSave}
               disabled={!isSaveEnabled}
-              className={`w-full py-3.5 px-6 rounded-xl font-bold text-sm shadow-xl flex items-center justify-center gap-2 transition-all duration-200 ${
+              className={`w-full py-3.5 px-6 rounded-xl font-bold text-sm  flex items-center justify-center gap-2 transition-all duration-200 ${
                 isSaveEnabled
-                  ? 'bg-gradient-to-r from-brand-sky via-brand-amethyst to-brand-mulberry hover:opacity-95 text-white cursor-pointer shadow-brand-mulberry/30'
-                  : 'bg-brand-card/60 text-brand-ice/65 cursor-not-allowed border border-brand-border'
+                  ? 'workspace-action-primary cursor-pointer'
+                  : 'bg-brand-card/60 text-brand-text/65 cursor-not-allowed border border-brand-border'
               }`}
             >
               {isUpdating ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
                   <span>Saving changes to Google Sheets...</span>
                 </>
               ) : isDoctoring ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-brand-ice" />
+                  <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
                   <span>Doctoring script with Gemini...</span>
                 </>
               ) : (

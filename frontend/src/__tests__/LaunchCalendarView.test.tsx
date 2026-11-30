@@ -57,6 +57,28 @@ describe('LaunchCalendarView', () => {
     });
   });
 
+  it('offers a retry and shows an empty count only after a successful load', async () => {
+    vi.mocked(api.fetchCalendarEntries)
+      .mockRejectedValueOnce(new Error('Unexpected end of JSON input'))
+      .mockResolvedValueOnce({ entries: [], summary: { ...EMPTY_SUMMARY, total: 0 } });
+
+    render(
+      <LaunchCalendarView
+        onOpenIdInTab={onOpenIdInTab}
+        onCalendarChanged={onCalendarChanged}
+        onError={onError}
+        onSuccess={onSuccess}
+      />
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load the calendar.');
+    expect(screen.queryByText('0 Shorts this month')).not.toBeInTheDocument();
+    expect(onError).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('0 Shorts this month')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('renders uniform compact Month cells and opens/closes Day Detail Modal on click', async () => {
     const todayIso = todayIsoDate();
     vi.mocked(api.syncCalendarFromSheets).mockResolvedValueOnce({
@@ -88,6 +110,17 @@ describe('LaunchCalendarView', () => {
     fireEvent.click(dayCell);
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toBeInTheDocument();
+    const close = screen.getByRole('button', { name: 'Close day details' });
+    expect(close).toHaveFocus();
+    const firstControl = screen.getByRole('button', { name: 'Schedule ID on this day' });
+    firstControl.focus();
+    fireEvent.keyDown(firstControl, { key: 'Tab', shiftKey: true });
+    expect(screen.getByRole('button', { name: 'Remove EE01 from calendar' })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+    expect(firstControl).toHaveFocus();
+    fireEvent.keyDown(firstControl, { key: 'Escape' });
+    expect(dayCell).toHaveFocus();
+    fireEvent.click(dayCell);
     expect(screen.getByText('EE01')).toBeInTheDocument();
     expect(screen.getByText('Break a leg')).toBeInTheDocument();
 
@@ -98,7 +131,7 @@ describe('LaunchCalendarView', () => {
     });
 
     // Escape key closes the modal cleanly
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     // Sync from Sheets button works
@@ -136,15 +169,39 @@ describe('LaunchCalendarView', () => {
     const esGroup = screen.getByTestId(`day-${todayIso}-lang-ES`);
     const itGroup = screen.getByTestId(`day-${todayIso}-lang-IT`);
 
-    expect(enGroup.className).toContain('text-blue-300');
-    expect(frGroup.className).toContain('text-violet-300');
-    expect(esGroup.className).toContain('text-amber-300');
-    expect(itGroup.className).toContain('text-emerald-300');
+    expect(enGroup.className).toContain('text-brand-scheduled');
+    expect(frGroup.className).toContain('text-brand-accent');
+    expect(esGroup.className).toContain('text-brand-warning');
+    expect(itGroup.className).toContain('text-brand-ready');
 
     // Switching to Week view reveals full inline IDs
     fireEvent.click(screen.getByRole('button', { name: 'Week' }));
     expect(await screen.findByRole('button', { name: 'EE03 · Expression' })).toBeInTheDocument();
     expect(screen.getByText('4 Shorts this week')).toBeInTheDocument();
+  });
+
+  it('highlights only the visible destination after the schedule succeeds', async () => {
+    vi.mocked(api.scheduleCalendarId).mockResolvedValueOnce({ success: true, message: 'Scheduled EE01' });
+    render(
+      <LaunchCalendarView
+        onOpenIdInTab={onOpenIdInTab}
+        onCalendarChanged={onCalendarChanged}
+        onError={onError}
+        onSuccess={onSuccess}
+      />
+    );
+
+    const day = await screen.findByTestId(`calendar-day-${todayIsoDate()}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule a Short' }));
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\. EF01/i), { target: { value: 'EE01' } });
+    expect(document.querySelector('.motion-scheduled')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Add to Calendar$/ }));
+
+    await waitFor(() => expect(onCalendarChanged).toHaveBeenCalled());
+    const highlight = day.parentElement?.querySelector('.motion-scheduled');
+    expect(highlight).toBeInTheDocument();
+    expect(document.querySelectorAll('.motion-scheduled')).toHaveLength(1);
+    await waitFor(() => expect(highlight).not.toBeInTheDocument(), { timeout: 2000 });
   });
 
   it('checks readiness & displays 1-click Col E shortcut when only Col E is unchecked', async () => {

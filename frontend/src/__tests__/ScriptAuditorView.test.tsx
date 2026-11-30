@@ -78,6 +78,7 @@ describe('ScriptAuditorView', () => {
       })
     );
     expect(onSuccess).toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('Saved to Google Sheets');
     expect(screen.getByRole('button', { name: /No changes to save/i })).toBeDisabled();
   });
 });

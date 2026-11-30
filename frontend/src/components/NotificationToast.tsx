@@ -14,23 +14,23 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({ type, mess
 
   return (
     <div
-      className={`flex items-start justify-between gap-3 p-4 rounded-2xl border shadow-xl transition-all duration-200 ${
+      className={`motion-appear flex items-start justify-between gap-3 p-4 rounded-2xl border shadow-xl transition-all duration-200 ${
         isSuccess
-          ? 'bg-brand-surface/95 border-brand-amethyst/60 text-brand-ice shadow-brand-amethyst/20'
-          : 'bg-brand-wine/90 border-brand-mulberry text-rose-200 shadow-brand-mulberry/30'
+          ? 'bg-brand-surface/95 border-brand-ready/60 text-brand-text'
+          : 'bg-brand-surface border-brand-error/60 text-brand-error'
       }`}
     >
       <div className="flex items-center gap-3">
         {isSuccess ? (
-          <CheckCircle2 className="w-5 h-5 text-brand-sky shrink-0" />
+          <CheckCircle2 className="w-5 h-5 text-brand-ready shrink-0" />
         ) : (
-          <AlertCircle className="w-5 h-5 text-rose-300 shrink-0" />
+          <AlertCircle className="w-5 h-5 text-brand-error shrink-0" />
         )}
         <p className="text-sm font-semibold">{message}</p>
       </div>
       <button
         onClick={onClose}
-        className="text-brand-ice/50 hover:text-white p-1 rounded-lg transition-colors"
+        className="text-brand-text/50 hover:text-brand-text p-1 rounded-lg transition-colors"
       >
         <X className="w-4 h-4" />
       </button>

@@ -72,7 +72,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-brand-dark flex flex-col text-brand-ice">
+    <div className="min-h-screen bg-brand-dark flex flex-col text-brand-text">
       {/* Top Application Header with Modular Navigation */}
       <Header
         activeTab={activeTab}
@@ -154,16 +154,16 @@ export const App: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-brand-border bg-brand-dark py-4 text-center text-xs text-brand-ice/60 space-y-1">
+      <footer className="border-t border-brand-border bg-brand-dark py-4 text-center text-xs text-brand-text/60 space-y-1">
         <div>
           Lingoverse Shorts Studio (GoogleSheet UI Auditor) · Powered by YouTube API Services
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-brand-ice/50">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] text-brand-text/50">
           <a
             href="https://github.com/jlozanopenagos/GoogleSheet_UI_auditor/blob/main/PRIVACY_POLICY.md"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-brand-sky hover:underline"
+            className="text-brand-accent hover:underline"
           >
             Privacy Policy
           </a>
@@ -172,7 +172,7 @@ export const App: React.FC = () => {
             href="https://github.com/jlozanopenagos/GoogleSheet_UI_auditor/blob/main/TERMS_OF_SERVICE.md"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-brand-sky hover:underline"
+            className="text-brand-accent hover:underline"
           >
             Terms of Service
           </a>
@@ -181,7 +181,7 @@ export const App: React.FC = () => {
             href="https://www.youtube.com/t/terms"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-brand-ice hover:underline"
+            className="hover:text-brand-text hover:underline"
           >
             YouTube Terms of Service
           </a>
@@ -190,7 +190,7 @@ export const App: React.FC = () => {
             href="https://policies.google.com/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-brand-ice hover:underline"
+            className="hover:text-brand-text hover:underline"
           >
             Google Privacy Policy
           </a>

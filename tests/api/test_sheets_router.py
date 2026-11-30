@@ -7,8 +7,11 @@ from unittest.mock import patch
 import pytest
 from fastapi.testclient import TestClient
 
+# pyrefly: ignore[missing-import]
 from app.core.routing import IdRoutingError
+# pyrefly: ignore[missing-import]
 from app.services.sheet_service import ScriptNotFoundError, SheetService, SheetServiceError
+# pyrefly: ignore[missing-import]
 from helpers import make_script_record
 
 pytestmark = pytest.mark.api

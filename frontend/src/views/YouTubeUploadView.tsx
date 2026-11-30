@@ -7,7 +7,7 @@ import {
   Loader2,
   Link2,
   Unlink,
-  Clock,
+  CalendarClock,
   Film,
   Image as ImageIcon,
   RefreshCw,
@@ -287,14 +287,14 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. Google Drive & 4 YouTube Channel OAuth Connections */}
-      <div className="bg-brand-surface border border-brand-border rounded-2xl p-5 shadow-xl space-y-4">
+      <div className="border-t border-brand-border pt-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-brand-sky" />
+            <h2 className="text-base font-bold text-brand-text flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-brand-accent" />
               <span>YouTube Channels & Google Drive OAuth</span>
             </h2>
-            <p className="text-xs text-brand-ice/65 mt-0.5">
+            <p className="text-xs text-brand-text/65 mt-0.5">
               Connect Google Drive (<span className="mono-font">_videos terminados</span>) and each language Brand Account channel once.
             </p>
           </div>
@@ -302,19 +302,19 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
             type="button"
             onClick={loadAuthStatus}
             disabled={isAuthLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-card hover:bg-brand-surface border border-brand-border text-xs font-semibold text-brand-ice rounded-xl cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-card hover:bg-brand-surface border border-brand-border text-xs font-semibold text-brand-text rounded-xl cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isAuthLoading ? 'animate-spin text-brand-sky' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isAuthLoading ? 'animate-spin text-brand-accent' : ''}`} />
             <span>Refresh status</span>
           </button>
         </div>
 
         {authStatus && !authStatus.client_secret_configured && (
-          <div className="flex items-start gap-2.5 text-xs text-amber-200 bg-amber-500/15 border border-amber-500/40 px-4 py-3 rounded-xl">
-            <AlertCircle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 text-xs text-brand-warning bg-brand-warning/15 border border-brand-warning/40 px-4 py-3 rounded-xl">
+            <AlertCircle className="w-4 h-4 text-brand-warning shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Google Cloud OAuth credentials not found yet</p>
-              <p className="text-amber-200/85 mt-0.5">
+              <p className="text-brand-warning/85 mt-0.5">
                 Place your downloaded OAuth file at <span className="mono-font">{authStatus.client_secret_path}</span> (see{' '}
                 <span className="mono-font">backend/credentials/README.md</span> for setup steps).
               </p>
@@ -333,28 +333,28 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 key={item.id}
                 className={`rounded-xl border p-3 flex flex-col justify-between gap-2.5 ${
                   connected
-                    ? 'bg-emerald-500/10 border-emerald-500/40'
+                    ? 'bg-brand-ready/10 border-brand-ready/40'
                     : 'bg-brand-card/60 border-brand-border'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-brand-text flex items-center gap-1.5">
                       <span>{item.badge}</span>
                       <span className="truncate">{item.label}</span>
                     </div>
-                    <div className="text-[11px] text-brand-ice/75 truncate mt-0.5">
+                    <div className="text-[11px] text-brand-text/75 truncate mt-0.5">
                       {connected ? st?.channel_title || 'Connected' : 'Not connected'}
                     </div>
                     {connected && item.id !== 'drive' && st?.has_playlist_scope === false && (
-                      <div className="text-[10px] text-amber-300 font-semibold mt-0.5">
+                      <div className="text-[10px] text-brand-warning font-semibold mt-0.5">
                         Reconnect for playlists
                       </div>
                     )}
                   </div>
                   <span
                     className={`w-2 h-2 rounded-full mt-1 shrink-0 ${
-                      connected ? 'bg-emerald-400' : 'bg-slate-500'
+                      connected ? 'bg-brand-ready' : 'bg-brand-missing'
                     }`}
                   />
                 </div>
@@ -363,7 +363,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDisconnect(item.id)}
-                    className="w-full py-1.5 px-2.5 rounded-lg bg-brand-dark/70 hover:bg-rose-500/20 border border-brand-border hover:border-rose-400/50 text-[11px] font-semibold text-brand-ice/80 hover:text-rose-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="w-full py-1.5 px-2.5 rounded-lg bg-brand-dark/70 hover:bg-brand-error/20 border border-brand-border hover:border-brand-error/50 text-[11px] font-semibold text-brand-text/80 hover:text-brand-error flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Unlink className="w-3 h-3" />
                     <span>Disconnect</span>
@@ -373,7 +373,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                     type="button"
                     onClick={() => handleConnect(item.id)}
                     disabled={isConnecting}
-                    className="w-full py-1.5 px-2.5 rounded-lg bg-brand-card hover:bg-brand-wine/70 border border-brand-border hover:border-brand-sky text-[11px] font-bold text-brand-sky hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="w-full py-1.5 px-2.5 rounded-lg bg-brand-card hover:bg-brand-accent/10 border border-brand-border hover:border-brand-accent text-[11px] font-bold text-brand-accent hover:text-brand-text flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {isConnecting ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -391,39 +391,40 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
 
       {/* 2. Empty Script State */}
       {!script ? (
-        <div className="flex flex-col items-center justify-center p-14 text-center bg-brand-surface/70 border border-brand-border rounded-2xl shadow-xl">
+        <div className="flex flex-col items-center justify-center p-14 text-center bg-brand-surface/70 border border-brand-border rounded-2xl">
           <div className="w-14 h-14 rounded-2xl bg-brand-card flex items-center justify-center mb-4 border border-brand-border">
-            <Upload className="w-7 h-7 text-brand-sky" />
+            <Upload className="w-7 h-7 text-brand-accent" />
           </div>
-          <h3 className="text-lg font-bold text-white tracking-tight">Select a Short ID to Upload</h3>
-          <p className="text-sm text-brand-ice/65 max-w-md mt-1">
-            Use the search bar above with a script ID (such as <span className="mono-font text-brand-sky font-semibold">EE01</span> or{' '}
-            <span className="mono-font text-brand-sky font-semibold">SE08</span>) to load its Google Drive assets, Sheet title & description, and schedule its YouTube launch.
+          <h3 className="text-lg font-bold text-brand-text tracking-tight">Select a Short ID to Upload</h3>
+          <p className="text-sm text-brand-text/65 max-w-md mt-1">
+            Use the search bar above with a script ID (such as <span className="mono-font text-brand-accent font-semibold">EE01</span> or{' '}
+            <span className="mono-font text-brand-accent font-semibold">SE08</span>) to load its Google Drive assets, Sheet title & description, and schedule its YouTube launch.
           </p>
         </div>
       ) : isPreflightLoading && !preflight ? (
         <div className="flex flex-col items-center justify-center p-14 bg-brand-surface border border-brand-border rounded-2xl">
-          <Loader2 className="w-7 h-7 text-brand-sky animate-spin mb-2" />
-          <p className="text-sm font-semibold text-white">Loading Google Drive assets and Sheet metadata for {script.ID}...</p>
+          <Loader2 className="w-7 h-7 text-brand-accent animate-spin mb-2" />
+          <p className="text-sm font-semibold text-brand-text">Loading Google Drive assets and Sheet metadata for {script.ID}...</p>
         </div>
       ) : preflight ? (
         <div className="space-y-6">
           {/* Header Banner + Prior Upload Warning */}
-          <div className="bg-brand-surface border border-brand-border rounded-2xl p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="upload-context border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-card text-brand-sky border border-brand-border mono-font">
+                <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-card text-brand-accent border border-brand-border mono-font">
                   {preflight.record.language.toUpperCase()} · {preflight.record.video_type.replace('_', ' ')}
                 </span>
                 {preflight.channel_status.connected && (
-                  <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                  <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-ready/20 text-brand-ready border border-brand-ready/40">
                     Target Channel: {preflight.channel_status.channel_title}
                   </span>
                 )}
               </div>
-              <h2 className="text-lg font-bold text-white mt-1.5">
-                Uploading <span className="text-brand-sky mono-font">{preflight.record.ID}</span> ·{' '}
-                <span className="text-slate-200 font-medium">"{preflight.record.expression}"</span>
+              <h2 className="text-lg font-bold text-brand-text mt-1.5">
+                <Film className="mr-1 inline h-4 w-4 text-brand-accent" aria-hidden="true" />
+                Uploading <span className="text-brand-accent mono-font">{preflight.record.ID}</span> ·{' '}
+                <span className="text-brand-text font-medium">"{preflight.record.expression}"</span>
               </h2>
             </div>
 
@@ -432,7 +433,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 href={preflight.drive_assets.folder_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-xs text-brand-sky hover:text-white bg-brand-card border border-brand-border px-3 py-1.5 rounded-xl font-semibold"
+                className="flex items-center gap-1.5 text-xs text-brand-accent hover:text-brand-text bg-brand-card border border-brand-border px-3 py-1.5 rounded-xl font-semibold"
               >
                 <span>Open Drive Folder</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -441,7 +442,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
           </div>
 
           {preflight.prior_upload && (
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-violet-500/15 border border-violet-400/40 rounded-xl px-4 py-3 text-xs text-violet-200">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-brand-accent/15 border border-brand-accent/40 rounded-xl px-4 py-3 text-xs text-brand-accent">
               <span>
                 Already uploaded on {preflight.prior_upload.uploaded_at.slice(0, 10)} (Video ID:{' '}
                 <strong className="mono-font">{preflight.prior_upload.video_id}</strong>
@@ -454,7 +455,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 href={preflight.prior_upload.studio_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 font-bold text-white underline"
+                className="flex items-center gap-1 font-bold text-brand-text underline"
               >
                 <span>Open in YouTube Studio</span>
                 <ExternalLink className="w-3 h-3" />
@@ -463,10 +464,10 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
           )}
 
           {/* Preflight Checklist */}
-          <div className="bg-brand-surface border border-brand-border rounded-2xl p-5 shadow-xl space-y-4">
-            <h3 className="text-sm font-bold text-white">Preflight Checks</h3>
+          <div className="border-t border-brand-border pt-4 space-y-4">
+            <h3 className="text-sm font-bold text-brand-text">Preflight Checks</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-              <div className={`p-3 rounded-xl border ${channelConnected ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' : 'bg-rose-500/10 border-rose-500/30 text-rose-200'}`}>
+              <div className={`p-3 rounded-xl border ${channelConnected ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
                 <div className="font-bold flex items-center gap-1.5">
                   {channelConnected ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
                   <span>Target Channel</span>
@@ -474,10 +475,9 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <p className="mt-1 opacity-85 truncate">{channelConnected ? preflight.channel_status.channel_title : 'Connect channel above'}</p>
               </div>
 
-              <div className={`p-3 rounded-xl border ${driveConnected && hasVideo ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' : 'bg-rose-500/10 border-rose-500/30 text-rose-200'}`}>
+              <div className={`p-3 rounded-xl border ${driveConnected && hasVideo ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
                 <div className="font-bold flex items-center gap-1.5">
-                  <Film className="w-3.5 h-3.5" />
-                  <span>Drive Video (.mp4)</span>
+                  <span className="flex items-center gap-1.5">{driveConnected && hasVideo ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Drive Video (.mp4)</span>
                 </div>
                 <p className="mt-1 opacity-85 truncate">
                   {!driveConnected
@@ -488,10 +488,9 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 </p>
               </div>
 
-              <div className={`p-3 rounded-xl border ${thumbnailReady && thumbnails.length > 0 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' : 'bg-amber-500/10 border-amber-500/30 text-amber-200'}`}>
+              <div className={`p-3 rounded-xl border ${thumbnailReady && thumbnails.length > 0 ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-warning/15 border-brand-warning/50 text-brand-warning'}`}>
                 <div className="font-bold flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5" />
-                  <span>Thumbnail</span>
+                  <span className="flex items-center gap-1.5">{thumbnailReady && thumbnails.length > 0 ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Thumbnail</span>
                 </div>
                 <p className="mt-1 opacity-85 truncate">
                   {thumbnails.length === 0
@@ -502,11 +501,11 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 </p>
               </div>
 
-              <div className={`p-3 rounded-xl border ${hasTitle ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' : 'bg-rose-500/10 border-rose-500/30 text-rose-200'}`}>
+              <div className={`p-3 rounded-xl border ${hasTitle ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
                 <div className="font-bold flex items-center justify-between gap-1">
-                  <span>Title (Col J)</span>
+                  <span className="flex items-center gap-1.5">{hasTitle ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Title (Col J)</span>
                   {!hasTitle && (
-                    <button type="button" onClick={() => onOpenTab('description_creation')} className="underline text-brand-sky cursor-pointer">
+                    <button type="button" onClick={() => onOpenTab('description_creation')} className="underline text-brand-accent cursor-pointer">
                       Edit
                     </button>
                   )}
@@ -514,11 +513,11 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <p className="mt-1 opacity-85 truncate">{hasTitle ? preflight.record.short_title : 'Missing Column J title'}</p>
               </div>
 
-              <div className={`p-3 rounded-xl border ${hasDescription ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' : 'bg-rose-500/10 border-rose-500/30 text-rose-200'}`}>
+              <div className={`p-3 rounded-xl border ${hasDescription ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
                 <div className="font-bold flex items-center justify-between gap-1">
-                  <span>Description (Col I)</span>
+                  <span className="flex items-center gap-1.5">{hasDescription ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Description (Col I)</span>
                   {!hasDescription && (
-                    <button type="button" onClick={() => onOpenTab('description_creation')} className="underline text-brand-sky cursor-pointer">
+                    <button type="button" onClick={() => onOpenTab('description_creation')} className="underline text-brand-accent cursor-pointer">
                       Edit
                     </button>
                   )}
@@ -528,7 +527,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
             </div>
 
             {preflight.drive_error && (
-              <div className="text-xs text-rose-200 bg-rose-500/15 border border-rose-500/40 rounded-xl px-4 py-2.5">
+              <div className="text-xs text-brand-error bg-brand-error/15 border border-brand-error/40 rounded-xl px-4 py-2.5">
                 {preflight.drive_error}
               </div>
             )}
@@ -537,10 +536,10 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
           {/* Thumbnail Selection + Details Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Thumbnail Selector */}
-            <div className="bg-brand-surface border border-brand-border rounded-2xl p-5 shadow-xl space-y-4">
+            <div className="border-t border-brand-border pt-4 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4 text-brand-sky" />
+                <h3 className="text-sm font-bold text-brand-text flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-brand-accent" />
                   <span>
                     {thumbnails.length > 1
                       ? 'Choose Thumbnail Version (Required)'
@@ -548,14 +547,14 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   </span>
                 </h3>
                 {thumbnails.length > 1 && !selectedThumbId && (
-                  <span className="text-xs font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/40 px-2.5 py-0.5 rounded-lg">
+                  <span className="text-xs font-semibold text-brand-warning bg-brand-warning/15 border border-brand-warning/40 px-2.5 py-0.5 rounded-lg">
                     Choose option for {preflight.record.ID}
                   </span>
                 )}
               </div>
 
               {thumbnails.length === 0 ? (
-                <p className="text-xs text-brand-ice/60">No thumbnail images found in Drive folder.</p>
+                <p className="text-xs text-brand-text/60">No thumbnail images found in Drive folder.</p>
               ) : (
                 <div className={`grid gap-4 ${thumbnails.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 max-w-xs'}`}>
                   {thumbnails.map((thumb) => {
@@ -575,8 +574,8 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                         aria-pressed={isSelected}
                         className={`text-left rounded-xl border-2 p-3 transition-all cursor-pointer ${
                           isSelected
-                            ? 'border-brand-sky bg-brand-sky/10 shadow-lg shadow-brand-sky/15'
-                            : 'border-brand-border bg-brand-card/50 hover:border-brand-amethyst/60'
+                            ? 'border-brand-accent bg-brand-accent/10  '
+                            : 'border-brand-border bg-brand-card/50 hover:border-brand-accent/60'
                         }`}
                       >
                         <div className="aspect-[9/16] max-h-56 w-full bg-brand-dark rounded-lg overflow-hidden mb-2.5 flex items-center justify-center border border-brand-border">
@@ -588,10 +587,10 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                         </div>
                         <div className="flex items-center justify-between gap-2">
                           <div>
-                            <div className="text-xs font-bold text-white">{variantLabel}</div>
-                            <div className="text-[11px] text-brand-ice/60 truncate max-w-[160px] mono-font">{thumb.name}</div>
+                            <div className="text-xs font-bold text-brand-text">{variantLabel}</div>
+                            <div className="text-[11px] text-brand-text/60 truncate max-w-[160px] mono-font">{thumb.name}</div>
                           </div>
-                          {isSelected && <CheckCircle2 className="w-4 h-4 text-brand-sky shrink-0" />}
+                          {isSelected && <CheckCircle2 className="w-4 h-4 text-brand-accent shrink-0" />}
                         </div>
                       </button>
                     );
@@ -601,30 +600,30 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
             </div>
 
             {/* Metadata Preview + Visibility & Bogota Schedule */}
-            <div className="bg-brand-surface border border-brand-border rounded-2xl p-5 shadow-xl space-y-5">
+            <div className="border-t border-brand-border pt-4 space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-white">YouTube Details (Read-Only from Sheets)</h3>
+                  <h3 className="text-sm font-bold text-brand-text">YouTube Details (Read-Only from Sheets)</h3>
                   <button
                     type="button"
                     onClick={() => onOpenTab('description_creation')}
-                    className="text-xs font-semibold text-brand-sky hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-brand-accent hover:underline cursor-pointer"
                   >
                     Edit in Title &amp; description
                   </button>
                 </div>
 
                 <div className="bg-brand-input border border-brand-border rounded-xl p-3">
-                  <div className="text-[11px] uppercase tracking-wider text-brand-ice/50 font-bold">Title · Column J</div>
-                  <div className="text-sm font-semibold text-white mt-1">
-                    {preflight.record.short_title || <span className="text-rose-300">(Empty)</span>}
+                  <div className="text-[11px] uppercase tracking-wider text-brand-text/50 font-bold">Title · Column J</div>
+                  <div className="text-sm font-semibold text-brand-text mt-1">
+                    {preflight.record.short_title || <span className="text-brand-error">(Empty)</span>}
                   </div>
                 </div>
 
                 <div className="bg-brand-input border border-brand-border rounded-xl p-3">
-                  <div className="text-[11px] uppercase tracking-wider text-brand-ice/50 font-bold">Description · Column I</div>
-                  <div className="text-xs text-brand-ice/85 mt-1 whitespace-pre-wrap max-h-28 overflow-y-auto">
-                    {preflight.record.short_description || <span className="text-rose-300">(Empty)</span>}
+                  <div className="text-[11px] uppercase tracking-wider text-brand-text/50 font-bold">Description · Column I</div>
+                  <div className="text-xs text-brand-text/85 mt-1 whitespace-pre-wrap max-h-28 overflow-y-auto">
+                    {preflight.record.short_description || <span className="text-brand-error">(Empty)</span>}
                   </div>
                 </div>
 
@@ -632,12 +631,12 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="yt-playlist"
-                      className="text-[11px] uppercase tracking-wider text-brand-ice/50 font-bold"
+                      className="text-[11px] uppercase tracking-wider text-brand-text/50 font-bold"
                     >
                       Playlist
                     </label>
                     {selectedPlaylistId && selectedPlaylistId === preflight.recommended_playlist_id && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-brand-ready/20 text-brand-ready border border-brand-ready/40">
                         Auto-matched
                       </span>
                     )}
@@ -647,7 +646,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                     value={selectedPlaylistId}
                     onChange={(e) => setSelectedPlaylistId(e.target.value)}
                     disabled={!channelConnected}
-                    className="w-full px-3 py-2 bg-brand-card border border-brand-border focus:border-brand-sky rounded-lg text-xs text-white"
+                    className="w-full px-3 py-2 bg-brand-card border border-brand-border focus:border-brand-accent rounded-lg text-xs text-brand-text"
                   >
                     <option value="">None (do not add to a playlist)</option>
                     {(preflight.playlists || []).map((pl) => (
@@ -657,19 +656,19 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                     ))}
                   </select>
                   {preflight.playlists_error && (
-                    <p className="text-[11px] text-amber-300">{preflight.playlists_error}</p>
+                    <p className="text-[11px] text-brand-warning">{preflight.playlists_error}</p>
                   )}
                 </div>
 
-                <p className="text-[11px] text-brand-ice/60">
+                <p className="text-[11px] text-brand-text/60">
                   Video elements: None · Checks: YouTube default copyright checks
                 </p>
               </div>
 
               {/* Visibility & Schedule */}
               <div className="pt-4 border-t border-brand-border space-y-4">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-brand-sky" />
+                <h3 className="text-sm font-bold text-brand-text flex items-center gap-2">
+                  <CalendarClock className="w-4 h-4 text-brand-accent" aria-hidden="true" />
                   <span>Visibility & Launch Schedule</span>
                 </h3>
 
@@ -682,11 +681,12 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={visibilityMode === opt.id}
                       onClick={() => setVisibilityMode(opt.id as 'scheduled' | 'public' | 'private')}
                       className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                         visibilityMode === opt.id
-                          ? 'border-brand-sky bg-brand-sky/15 text-white'
-                          : 'border-brand-border bg-brand-card/50 text-brand-ice/75 hover:text-white'
+                          ? 'border-brand-accent bg-brand-accent/15 text-brand-text'
+                          : 'border-brand-border bg-brand-card/50 text-brand-text/75 hover:text-brand-text'
                       }`}
                     >
                       {opt.label}
@@ -698,7 +698,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   <div className="space-y-3 bg-brand-card/50 border border-brand-border rounded-xl p-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label htmlFor="yt-launch-date" className="block text-xs font-bold text-brand-ice mb-1">
+                        <label htmlFor="yt-launch-date" className="block text-xs font-bold text-brand-text mb-1">
                           Launch Date
                         </label>
                         <input
@@ -706,12 +706,12 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                           type="date"
                           value={scheduledDate}
                           onChange={(e) => setScheduledDate(e.target.value)}
-                          className="w-full px-3 py-2 bg-brand-input border border-brand-border focus:border-brand-sky rounded-lg text-xs text-white mono-font"
+                          className="w-full px-3 py-2 bg-brand-input border border-brand-border focus:border-brand-accent rounded-lg text-xs text-brand-text mono-font"
                         />
                       </div>
 
                       <div>
-                        <label htmlFor="yt-launch-hour" className="block text-xs font-bold text-brand-ice mb-1">
+                        <label htmlFor="yt-launch-hour" className="block text-xs font-bold text-brand-text mb-1">
                           Launch Hour (America/Bogota · UTC-05:00)
                         </label>
                         <input
@@ -719,18 +719,18 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                           type="time"
                           value={scheduledTime}
                           onChange={(e) => setScheduledTime(e.target.value)}
-                          className="w-full px-3 py-2 bg-brand-input border border-brand-border focus:border-brand-sky rounded-lg text-xs text-white mono-font"
+                          className="w-full px-3 py-2 bg-brand-input border border-brand-border focus:border-brand-accent rounded-lg text-xs text-brand-text mono-font"
                         />
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-brand-ice/70">
-                      Choose your launch hour in Bogota time (UTC-05:00) — suggested hours: <span className="mono-font text-brand-sky">12:00</span>,{' '}
-                      <span className="mono-font text-brand-sky">18:00</span>, or <span className="mono-font text-brand-sky">19:00</span>.
+                    <p className="text-[11px] text-brand-text/70">
+                      Choose your launch hour in Bogota time (UTC-05:00) — suggested hours: <span className="mono-font text-brand-accent">12:00</span>,{' '}
+                      <span className="mono-font text-brand-accent">18:00</span>, or <span className="mono-font text-brand-accent">19:00</span>.
                     </p>
 
                     {utcPreview && (
-                      <div className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2 mono-font">
+                      <div className="text-xs text-brand-ready bg-brand-ready/10 border border-brand-ready/30 rounded-lg px-3 py-2 mono-font">
                         Bogota: {scheduledDate} {scheduledTime} COT → YouTube API publishAt: {utcPreview} (privacyStatus: private → auto-public)
                       </div>
                     )}
@@ -741,10 +741,10 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   type="button"
                   onClick={handleStartUpload}
                   disabled={!canUpload}
-                  className={`w-full py-3.5 px-6 rounded-xl font-bold text-sm shadow-xl flex items-center justify-center gap-2 transition-all ${
+                  className={`w-full py-3.5 px-6 rounded-xl font-bold text-sm  flex items-center justify-center gap-2 transition-all ${
                     canUpload
-                      ? 'bg-gradient-to-r from-brand-sky via-brand-amethyst to-brand-mulberry hover:opacity-95 text-white cursor-pointer'
-                      : 'bg-brand-card/60 text-brand-ice/50 cursor-not-allowed border border-brand-border'
+                      ? 'workspace-action-primary cursor-pointer'
+                      : 'bg-brand-card/60 text-brand-text/50 cursor-not-allowed border border-brand-border'
                   }`}
                 >
                   {isUploadInProgress ? (
@@ -769,49 +769,49 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
 
           {/* 3. Live Upload Progress & Result Card */}
           {activeJob && (
-            <div className="bg-brand-surface border border-brand-border rounded-2xl p-5 shadow-xl space-y-3">
+            <div className="border-t border-brand-border pt-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-bold text-white flex items-center gap-2">
+                <div className="text-sm font-bold text-brand-text flex items-center gap-2">
                   {activeJob.stage === 'completed' ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <CheckCircle2 className="motion-confirm w-4 h-4 text-brand-ready" />
                   ) : activeJob.stage === 'failed' ? (
-                    <AlertCircle className="w-4 h-4 text-rose-400" />
+                    <AlertCircle className="w-4 h-4 text-brand-error" />
                   ) : (
-                    <Loader2 className="w-4 h-4 text-brand-sky animate-spin" />
+                    <Loader2 className="w-4 h-4 text-brand-accent animate-spin" />
                   )}
-                  <span>{activeJob.message}</span>
+                  <span role="status"><span key={activeJob.stage} className="motion-appear">{activeJob.message}</span></span>
                 </div>
-                <span className="text-xs font-bold mono-font text-brand-sky">{activeJob.progress_pct}%</span>
+                <span className="text-xs font-bold mono-font text-brand-accent">{activeJob.progress_pct}%</span>
               </div>
 
-              <div className="w-full h-2.5 bg-brand-dark rounded-full overflow-hidden border border-brand-border">
+              <div role="progressbar" aria-label="Upload progress" aria-valuenow={activeJob.progress_pct} className="w-full h-2.5 bg-brand-dark rounded-full overflow-hidden border border-brand-border">
                 <div
-                  className={`h-full transition-all duration-300 ${
-                    activeJob.stage === 'failed' ? 'bg-rose-500' : 'bg-gradient-to-r from-brand-sky to-brand-amethyst'
+                  className={`motion-progress h-full ${
+                    activeJob.stage === 'failed' ? 'bg-brand-error' : 'bg-brand-accent'
                   }`}
-                  style={{ width: `${activeJob.progress_pct}%` }}
+                  style={{ transform: `scaleX(${activeJob.progress_pct / 100})` }}
                 />
               </div>
 
               {activeJob.video_id && (
                 <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <span className="text-xs text-brand-ice/80 mono-font">Video ID: {activeJob.video_id}</span>
+                  <span className="text-xs text-brand-text/80 mono-font">Video ID: {activeJob.video_id}</span>
                   <a
                     href={activeJob.studio_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-card border border-brand-border hover:border-brand-sky text-xs font-bold text-brand-sky"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-card border border-brand-border hover:border-brand-accent text-xs font-bold text-brand-accent"
                   >
                     <span>Open in YouTube Studio</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                   {activeJob.playlist_added && (
-                    <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs font-semibold text-emerald-300">
+                    <span className="px-2.5 py-1 rounded-lg bg-brand-ready/15 border border-brand-ready/40 text-xs font-semibold text-brand-ready">
                       Added to playlist: {activeJob.playlist_title || activeJob.playlist_id}
                     </span>
                   )}
                   {activeJob.playlist_warning && (
-                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/40 text-xs font-semibold text-amber-200">
+                    <span className="px-2.5 py-1 rounded-lg bg-brand-warning/15 border border-brand-warning/40 text-xs font-semibold text-brand-warning">
                       {activeJob.playlist_warning}
                     </span>
                   )}
@@ -820,7 +820,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                       type="button"
                       onClick={handleRetryThumbnail}
                       disabled={isRetryingThumb}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-xs font-bold text-amber-200 cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-warning/20 border border-brand-warning/40 text-xs font-bold text-brand-warning cursor-pointer"
                     >
                       {isRetryingThumb ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                       <span>Retry Thumbnail</span>

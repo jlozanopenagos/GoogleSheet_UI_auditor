@@ -1,39 +1,39 @@
 import React from 'react';
-import { FileEdit, Sparkles, LayoutGrid, Calendar, Upload } from 'lucide-react';
+import { Calendar, FilePenLine, ListChecks, Text, Upload, type LucideIcon } from 'lucide-react';
 import { ActiveTab } from '../types';
 
 export interface NavTabItem {
   id: ActiveTab;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
 }
 
 const TABS: NavTabItem[] = [
   {
     id: 'script_auditor',
     label: 'Script auditor',
-    icon: FileEdit,
-  },
+    icon: FilePenLine,
+    },
   {
     id: 'description_creation',
     label: 'Title & description',
-    icon: Sparkles,
-  },
+    icon: Text,
+    },
   {
     id: 'id_checklist',
     label: 'ID checklist',
-    icon: LayoutGrid,
-  },
+    icon: ListChecks,
+    },
   {
     id: 'launch_calendar',
     label: 'Launch calendar',
     icon: Calendar,
-  },
+    },
   {
     id: 'youtube_upload',
     label: 'YouTube upload',
     icon: Upload,
-  },
+    },
 ];
 
 interface NavigationTabsProps {
@@ -45,7 +45,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onTab
   return (
     <nav
       aria-label="Application Tabs"
-      className="grid w-full min-w-0 grid-cols-2 gap-1 sm:flex sm:w-auto sm:items-center sm:gap-1.5 bg-brand-dark/95 p-1.5 rounded-2xl border border-brand-border shadow-inner"
+      className="flex min-w-0 max-w-full overflow-x-auto px-1 py-1"
     >
       {TABS.map((tab) => {
         const Icon = tab.icon;
@@ -57,13 +57,10 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onTab
             type="button"
             aria-current={isActive ? 'page' : undefined}
             onClick={() => onTabChange(tab.id)}
-            className={`flex min-w-0 items-center justify-center gap-2 px-2 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer select-none ${
-              isActive
-                ? 'bg-gradient-to-r from-brand-sky via-brand-amethyst to-brand-mulberry text-white shadow-md shadow-brand-sky/25 border border-brand-ice/20'
-                : 'text-slate-300 hover:text-white hover:bg-brand-surface/90'
-            }`}
+            className="workspace-tab"
+            data-section={tab.id}
           >
-            <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isActive ? 'scale-110 text-white' : 'text-brand-ice/70'}`} />
+            <Icon className="workspace-tab-icon" aria-hidden="true" />
             <span>{tab.label}</span>
           </button>
         );
