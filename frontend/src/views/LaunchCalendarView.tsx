@@ -118,7 +118,7 @@ const TYPE_META: Record<
   roleplay: {
     code: 'R',
     label: 'Roleplay',
-    badgeClass: 'bg-brand-error/20 text-brand-error border-brand-error/50',
+    badgeClass: 'bg-brand-error/20 text-brand-error-ink border-brand-error/50',
     dotClass: 'bg-brand-error',
   },
 };
@@ -747,14 +747,14 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                 className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
                   preflight.readiness.has_script_changed
                     ? 'bg-brand-ready/10 border-brand-ready/40 text-brand-ready'
-                    : 'bg-brand-error/15 border-brand-error/40 text-brand-error'
+                    : 'bg-brand-error/15 border-brand-error/40 text-brand-error-ink'
                 }`}
               >
                 <div className="flex items-center gap-1.5 font-semibold">
                   {preflight.readiness.has_script_changed ? (
                     <CheckCircle2 className="w-4 h-4 text-brand-ready shrink-0" />
                   ) : (
-                    <XCircle className="w-4 h-4 text-brand-error shrink-0" />
+                    <XCircle className="w-4 h-4 text-brand-error-ink shrink-0" />
                   )}
                   <span>Col D Script Revision</span>
                 </div>
@@ -802,14 +802,14 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                 className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
                   preflight.readiness.has_short_description
                     ? 'bg-brand-ready/10 border-brand-ready/40 text-brand-ready'
-                    : 'bg-brand-error/15 border-brand-error/40 text-brand-error'
+                    : 'bg-brand-error/15 border-brand-error/40 text-brand-error-ink'
                 }`}
               >
                 <div className="flex items-center gap-1.5 font-semibold">
                   {preflight.readiness.has_short_description ? (
                     <CheckCircle2 className="w-4 h-4 text-brand-ready shrink-0" />
                   ) : (
-                    <XCircle className="w-4 h-4 text-brand-error shrink-0" />
+                    <XCircle className="w-4 h-4 text-brand-error-ink shrink-0" />
                   )}
                   <span>Col I SEO Description</span>
                 </div>

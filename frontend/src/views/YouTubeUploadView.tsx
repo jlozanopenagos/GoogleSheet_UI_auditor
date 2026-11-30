@@ -490,7 +490,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
           <div className="border-t border-brand-border pt-4 space-y-4">
             <h3 className="text-sm font-bold text-brand-text">Preflight Checks</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
-              <div className={`p-3 rounded-xl border ${channelConnected ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
+              <div className={`p-3 rounded-xl border ${channelConnected ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error-ink'}`}>
                 <div className="font-bold flex items-center gap-1.5">
                   {channelConnected ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
                   <span>Target Channel</span>
@@ -498,7 +498,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <p className="mt-1 opacity-85 truncate">{channelConnected ? preflight.channel_status.channel_title : 'Connect channel above'}</p>
               </div>
 
-              <div id="upload-drive-video" tabIndex={-1} className={`p-3 rounded-xl border ${driveConnected && hasVideo ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
+              <div id="upload-drive-video" tabIndex={-1} className={`p-3 rounded-xl border ${driveConnected && hasVideo ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error-ink'}`}>
                 <div className="font-bold flex items-center gap-1.5">
                   <span className="flex items-center gap-1.5">{driveConnected && hasVideo ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Drive Video (.mp4)</span>
                 </div>
@@ -524,7 +524,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 </p>
               </div>
 
-              <div className={`p-3 rounded-xl border ${hasTitle ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
+              <div className={`p-3 rounded-xl border ${hasTitle ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error-ink'}`}>
                 <div className="font-bold flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5">{hasTitle ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Title (Col J)</span>
                   {!hasTitle && (
@@ -536,7 +536,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <p className="mt-1 opacity-85 truncate">{hasTitle ? preflight.record.short_title : 'Missing Column J title'}</p>
               </div>
 
-              <div className={`p-3 rounded-xl border ${hasDescription ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
+              <div className={`p-3 rounded-xl border ${hasDescription ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error-ink'}`}>
                 <div className="font-bold flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5">{hasDescription ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Description (Col I)</span>
                   {!hasDescription && (
@@ -550,7 +550,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
             </div>
 
             {preflight.drive_error && (
-              <div className="text-xs text-brand-error bg-brand-error/15 border border-brand-error/40 rounded-xl px-4 py-2.5">
+              <div className="text-xs text-brand-error-ink bg-brand-error/15 border border-brand-error/40 rounded-xl px-4 py-2.5">
                 {preflight.drive_error}
               </div>
             )}
@@ -639,14 +639,14 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <div className="bg-brand-input border border-brand-border rounded-xl p-3">
                   <div className="text-[11px] uppercase tracking-wider text-brand-text/50 font-bold">Title · Column J</div>
                   <div className="text-sm font-semibold text-brand-text mt-1">
-                    {preflight.record.short_title || <span className="text-brand-error">(Empty)</span>}
+                    {preflight.record.short_title || <span className="text-brand-error-ink">(Empty)</span>}
                   </div>
                 </div>
 
                 <div className="bg-brand-input border border-brand-border rounded-xl p-3">
                   <div className="text-[11px] uppercase tracking-wider text-brand-text/50 font-bold">Description · Column I</div>
                   <div className="text-xs text-brand-text/85 mt-1 whitespace-pre-wrap max-h-28 overflow-y-auto">
-                    {preflight.record.short_description || <span className="text-brand-error">(Empty)</span>}
+                    {preflight.record.short_description || <span className="text-brand-error-ink">(Empty)</span>}
                   </div>
                 </div>
 
@@ -801,7 +801,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   {activeJob.stage === 'completed' ? (
                     <CheckCircle2 className="motion-confirm w-4 h-4 text-brand-ready" />
                   ) : activeJob.stage === 'failed' ? (
-                    <AlertCircle className="w-4 h-4 text-brand-error" />
+                    <AlertCircle className="w-4 h-4 text-brand-error-ink" />
                   ) : (
                     <Loader2 className="w-4 h-4 text-brand-accent animate-spin" />
                   )}

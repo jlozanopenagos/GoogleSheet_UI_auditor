@@ -15,18 +15,22 @@
   --palette-on-accent: 23 22 37;
   --palette-scheduled: 135 180 216;
   --palette-ready: 140 198 170;
-  --palette-warning: 221 180 119;
+  --palette-warning: 234 172 139;
   --palette-missing: 170 170 181;
-  --palette-error: 232 161 157;
-  --palette-editor-panel: 42 43 50;
-  --palette-editor-field: 34 35 41;
-  --palette-editor-border: 68 70 80;
-  --palette-checklist-panel: 41 39 34;
-  --palette-calendar-panel: 37 47 58;
-  --palette-calendar-today: 43 48 57;
-  --palette-upload-panel: 35 48 45;
-  --palette-action: 184 198 214;
-  --palette-action-hover: 208 219 231;
+  --palette-error: 229 107 111;
+  --palette-error-ink: 249 172 174;
+  --palette-plum: 109 89 122;
+  --palette-rose: 181 101 118;
+  --palette-rose-ink: 236 173 188;
+  --palette-editor-panel: 42 60 82;
+  --palette-editor-field: 29 42 59;
+  --palette-editor-border: 101 125 152;
+  --palette-checklist-panel: 45 38 49;
+  --palette-calendar-panel: 39 55 74;
+  --palette-calendar-today: 55 48 70;
+  --palette-upload-panel: 42 39 53;
+  --palette-action: var(--palette-warning);
+  --palette-action-hover: 244 193 164;
   --palette-action-secondary: 53 75 98;
   --palette-action-outline: 112 142 174;
 }
@@ -98,7 +102,7 @@ code, pre, textarea.mono-font, .mono-font {
   min-height: 2.75rem;
   color: rgb(var(--palette-text));
   color-scheme: dark;
-  background: rgb(var(--palette-surface));
+  background: color-mix(in srgb, rgb(var(--palette-plum)) 45%, rgb(var(--palette-surface)));
   border: 1px solid rgb(var(--section-color, var(--palette-accent)) / 48%);
 }
 
@@ -228,7 +232,7 @@ code, pre, textarea.mono-font, .mono-font {
 }
 
 .workspace-tab[aria-current="page"] {
-  background-color: rgb(var(--section-color, var(--palette-accent)) / 14%);
+  background-color: rgb(var(--palette-plum));
 }
 
 .workspace-tab:not([aria-current]):hover {
@@ -237,7 +241,7 @@ code, pre, textarea.mono-font, .mono-font {
 
 .workspace-tab[aria-current="page"] .workspace-tab-symbol {
   color: rgb(var(--section-color, var(--palette-accent)));
-  background-color: rgb(var(--section-color, var(--palette-accent)) / 16%);
+  background-color: rgb(var(--palette-dark) / 64%);
 }
 
 .workspace-tab[aria-current="page"]::after {
@@ -292,7 +296,7 @@ code, pre, textarea.mono-font, .mono-font {
 
 .checklist-controls {
   background-color: rgb(var(--palette-checklist-panel));
-  border-color: rgb(var(--palette-warning) / 25%);
+  border-color: rgb(var(--palette-plum));
 }
 
 .calendar-occupied {
@@ -305,7 +309,7 @@ code, pre, textarea.mono-font, .mono-font {
 
 .upload-context {
   background-color: rgb(var(--palette-upload-panel));
-  border-color: rgb(var(--palette-ready) / 34%);
+  border-color: rgb(var(--palette-plum));
 }
 
 .workspace-action {
@@ -415,14 +419,14 @@ code, pre, textarea.mono-font, .mono-font {
 }
 
 .workspace-action-choice[aria-pressed="true"] {
-  --action-border: rgb(var(--palette-action-outline));
-  --action-bg: rgb(var(--palette-action-secondary));
+  --action-border: rgb(var(--palette-accent) / 60%);
+  --action-bg: rgb(var(--palette-plum));
   --action-ink: rgb(var(--palette-text));
 }
 
 .workspace-action-danger {
   --action-bg: rgb(var(--palette-error) / 8%);
-  --action-ink: rgb(var(--palette-error));
+  --action-ink: rgb(var(--palette-error-ink));
   --action-border: rgb(var(--palette-error) / 32%);
   --action-hover: rgb(var(--palette-error) / 12%);
 }
@@ -447,14 +451,14 @@ code, pre, textarea.mono-font, .mono-font {
 }
 .auditor-revision,
 .auditor-save {
-  background-color: #252f3a;
+  background-color: rgb(var(--palette-editor-panel));
 }
 
 .auditor-revision {
-  border-color: #3f5162;
+  border-color: rgb(var(--palette-editor-border));
 }
 
 .auditor-revision-field {
-  background-color: #1d2731;
-  border-color: #52677a;
+  background-color: rgb(var(--palette-editor-field));
+  border-color: rgb(var(--palette-editor-border));
 }

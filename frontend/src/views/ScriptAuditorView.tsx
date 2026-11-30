@@ -264,7 +264,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
 
             <div className="auditor-save editor-actions sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-2 border-t border-brand-border py-2">
               {visibleSaveError ? (
-                <p role="alert" className="flex items-center gap-1.5 text-xs text-brand-error">
+                <p role="alert" className="flex items-center gap-1.5 text-xs text-brand-error-ink">
                   <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
                   {visibleSaveError}
                 </p>

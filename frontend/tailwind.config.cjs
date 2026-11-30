@@ -1,6 +1,6 @@
 const palette = [
   'dark', 'surface', 'card', 'input', 'border', 'text', 'muted', 'accent',
-  'on-accent', 'scheduled', 'ready', 'warning', 'missing', 'error',
+  'on-accent', 'scheduled', 'ready', 'warning', 'missing', 'error', 'error-ink', 'rose', 'rose-ink',
 ];
 
 module.exports = {
