@@ -32,6 +32,7 @@ import {
 
 interface YouTubeUploadViewProps {
   script: ScriptRecord | null;
+  onEditMetadata?: (field: 'title' | 'description') => void;
   onOpenTab: (tab: ActiveTab) => void;
   onError: (msg: string) => void;
   onSuccess: (msg: string) => void;
@@ -64,6 +65,7 @@ function formatBytes(bytes: number): string {
 
 export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
   script,
+  onEditMetadata,
   onOpenTab,
   onError,
   onSuccess,
@@ -225,16 +227,32 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
     isStartingUpload ||
     Boolean(activeJob && activeJob.stage !== 'completed' && activeJob.stage !== 'failed');
 
-  const canUpload =
-    Boolean(preflight) &&
-    channelConnected &&
-    driveConnected &&
-    hasVideo &&
-    hasTitle &&
-    hasDescription &&
-    thumbnailReady &&
-    scheduleReady &&
-    !isUploadInProgress;
+  const editMetadata = (field: 'title' | 'description') => {
+    if (onEditMetadata) onEditMetadata(field);
+    else onOpenTab('description_creation');
+  };
+  const focusControl = (id: string) => document.getElementById(id)?.focus();
+  const openConnections = () => {
+    const panel = document.querySelector<HTMLDetailsElement>('#upload-connections');
+    if (!panel) return;
+    panel.open = true;
+    panel.querySelector('summary')?.focus();
+  };
+  const uploadBlockers = [
+    !channelConnected && { label: 'Connect target channel', action: openConnections },
+    !driveConnected
+      ? { label: 'Connect Google Drive', action: openConnections }
+      : !hasVideo && { label: 'Review missing Drive video', action: () => focusControl('upload-drive-video') },
+    !hasTitle && { label: 'Edit title', action: () => editMetadata('title') },
+    !hasDescription && { label: 'Edit description', action: () => editMetadata('description') },
+    !thumbnailReady && { label: 'Choose thumbnail', action: () => focusControl('upload-thumbnail-choice') },
+    !scheduleReady && {
+      label: scheduledDate ? 'Set launch time' : 'Set publish date',
+      action: () => focusControl(scheduledDate ? 'yt-launch-hour' : 'yt-launch-date'),
+    },
+  ].filter((blocker) => blocker !== false);
+  const canUpload = Boolean(preflight) && uploadBlockers.length === 0 && !isUploadInProgress;
+  const relevantConnectionsReady = Boolean(authStatus?.client_secret_configured && preflight && channelConnected && driveConnected);
 
   const handleStartUpload = async () => {
     if (!preflight || !canUpload) return;
@@ -287,7 +305,11 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. Google Drive & 4 YouTube Channel OAuth Connections */}
-      <div className="border-t border-brand-border pt-4 space-y-4">
+      <details id="upload-connections" className="rounded-xl border border-brand-border p-3" open={!relevantConnectionsReady}>
+        <summary className="cursor-pointer px-1 py-1 text-sm font-semibold">
+          Connections <span className="ml-2 text-xs font-normal text-brand-muted">{relevantConnectionsReady ? 'Drive and target channel connected' : 'Manage Google Drive and YouTube channels'}</span>
+        </summary>
+        <div className="mt-3 space-y-4 border-t border-brand-border pt-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-brand-text flex items-center gap-2">
@@ -387,7 +409,8 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
             );
           })}
         </div>
-      </div>
+        </div>
+      </details>
 
       {/* 2. Empty Script State */}
       {!script ? (
@@ -423,7 +446,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
               </div>
               <h2 className="text-lg font-bold text-brand-text mt-1.5">
                 <Film className="mr-1 inline h-4 w-4 text-brand-accent" aria-hidden="true" />
-                Uploading <span className="text-brand-accent mono-font">{preflight.record.ID}</span> ·{' '}
+                 {isUploadInProgress ? 'Uploading ' : ''}<span className="text-brand-accent mono-font">{preflight.record.ID}</span> ·{' '}
                 <span className="text-brand-text font-medium">"{preflight.record.expression}"</span>
               </h2>
             </div>
@@ -475,7 +498,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <p className="mt-1 opacity-85 truncate">{channelConnected ? preflight.channel_status.channel_title : 'Connect channel above'}</p>
               </div>
 
-              <div className={`p-3 rounded-xl border ${driveConnected && hasVideo ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
+              <div id="upload-drive-video" tabIndex={-1} className={`p-3 rounded-xl border ${driveConnected && hasVideo ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error'}`}>
                 <div className="font-bold flex items-center gap-1.5">
                   <span className="flex items-center gap-1.5">{driveConnected && hasVideo ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Drive Video (.mp4)</span>
                 </div>
@@ -488,13 +511,13 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 </p>
               </div>
 
-              <div className={`p-3 rounded-xl border ${thumbnailReady && thumbnails.length > 0 ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-warning/15 border-brand-warning/50 text-brand-warning'}`}>
+              <div className={`p-3 rounded-xl border ${thumbnails.length === 0 ? 'bg-brand-card border-brand-border text-brand-muted' : thumbnailReady ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-warning/15 border-brand-warning/50 text-brand-warning'}`}>
                 <div className="font-bold flex items-center gap-1.5">
-                  <span className="flex items-center gap-1.5">{thumbnailReady && thumbnails.length > 0 ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Thumbnail</span>
+                  <span className="flex items-center gap-1.5">{thumbnailReady ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Thumbnail</span>
                 </div>
                 <p className="mt-1 opacity-85 truncate">
                   {thumbnails.length === 0
-                    ? 'No thumbnail in Drive'
+                    ? 'Optional · YouTube will use a video frame'
                     : thumbnails.length > 1 && !selectedThumbId
                     ? 'Select LatAm or Spain below'
                     : `${thumbnails.find((t) => t.file_id === selectedThumbId)?.name || 'Ready'}`}
@@ -505,7 +528,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <div className="font-bold flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5">{hasTitle ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Title (Col J)</span>
                   {!hasTitle && (
-                    <button type="button" onClick={() => onOpenTab('description_creation')} className="workspace-action workspace-action-link workspace-action-small">
+                    <button type="button" onClick={() => editMetadata('title')} className="workspace-action workspace-action-link workspace-action-small">
                       Edit
                     </button>
                   )}
@@ -517,7 +540,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <div className="font-bold flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5">{hasDescription ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Description (Col I)</span>
                   {!hasDescription && (
-                    <button type="button" onClick={() => onOpenTab('description_creation')} className="workspace-action workspace-action-link workspace-action-small">
+                    <button type="button" onClick={() => editMetadata('description')} className="workspace-action workspace-action-link workspace-action-small">
                       Edit
                     </button>
                   )}
@@ -538,7 +561,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
             {/* Thumbnail Selector */}
             <div className="border-t border-brand-border pt-4 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-brand-text flex items-center gap-2">
+                <h3 id="upload-thumbnail-choice" tabIndex={-1} className="text-sm font-bold text-brand-text flex items-center gap-2">
                   <ImageIcon className="w-4 h-4 text-brand-accent" />
                   <span>
                     {thumbnails.length > 1
@@ -733,8 +756,19 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   </div>
                 )}
 
+                {!isUploadInProgress && uploadBlockers.length > 0 && (
+                  <div className="space-y-1">
+                    <p id="upload-blockers" className="text-xs text-brand-warning">Before uploading: {uploadBlockers.map(({ label }) => label).join(' · ')}.</p>
+                    <div className="flex flex-wrap gap-2">
+                      {uploadBlockers.map(({ label, action }) => (
+                        <button type="button" key={label} className="workspace-action workspace-action-small" onClick={action}>{label}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <button
                   type="button"
+                  aria-describedby={!isUploadInProgress && uploadBlockers.length > 0 ? 'upload-blockers' : undefined}
                   onClick={handleStartUpload}
                   disabled={!canUpload}
                   className="workspace-action workspace-action-primary workspace-action-large w-full"

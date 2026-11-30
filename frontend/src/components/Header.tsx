@@ -10,18 +10,26 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, currentScript }) => {
-  // Format language and video type for display with clean capitalization
-  const formatSheetLabel = (record: ScriptRecord) => {
-    const lang = record.language ? record.language.charAt(0).toUpperCase() + record.language.slice(1).toLowerCase() : '';
-    const vtype = record.video_type ? record.video_type.replace('_', ' ').toLowerCase() : '';
-    return `${lang} ${vtype}`;
-  };
+  const sheetUrl = currentScript?.sheet_url;
+  const sheetActionClass = 'workspace-action workspace-action-small max-w-full';
+  const sheetAction = (
+    <>
+      <Sheet className="size-3.5" aria-hidden="true" />
+      <span className="grid text-left leading-tight">
+        <span>Open Google Sheet</span>
+        <span className="text-[10px] font-normal text-brand-muted">
+          {sheetUrl ? currentScript?.ID : currentScript ? 'No sheet linked' : 'Select a Short first'}
+        </span>
+      </span>
+      <ExternalLink className="hidden size-3.5 sm:inline" aria-hidden="true" />
+    </>
+  );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-brand-border bg-brand-dark px-4 pt-2 sm:px-6">
-      <div className="max-w-7xl mx-auto flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-4">
+    <header className="sticky top-0 z-40 border-b border-brand-border bg-brand-dark px-4 py-2 sm:px-6">
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-4">
         {/* Brand & Title */}
-        <div className="flex shrink-0 items-center gap-2 py-1">
+        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 py-1">
           <img src="/tito-mark.svg" alt="" width={36} height={36} className="size-9 shrink-0" />
           <h1 className="flex flex-col leading-tight">
             <span className="text-sm font-extrabold tracking-tight text-brand-text">LingoVerse</span>
@@ -29,22 +37,33 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, currentS
           </h1>
         </div>
 
-        {/* Tab Navigation Controls (Modular Component) */}
-        <NavigationTabs activeTab={activeTab} onTabChange={onTabChange} />
+        <div className="col-span-2 col-start-1 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+          <NavigationTabs activeTab={activeTab} onTabChange={onTabChange} />
+        </div>
 
-        {/* Current Active Sheet Link */}
-        {activeTab !== 'script_auditor' && currentScript?.sheet_url && (
-          <a
-            href={currentScript.sheet_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="workspace-action workspace-action-link workspace-action-small workspace-action-desktop shrink-0"
-          >
-            <Sheet className="w-3.5 h-3.5 text-brand-accent" />
-            <span>Open {formatSheetLabel(currentScript)} sheet</span>
-            <ExternalLink className="w-3 h-3 text-brand-muted" />
-          </a>
-        )}
+        <div className="col-start-2 row-start-1 justify-self-end lg:col-start-3">
+          {sheetUrl ? (
+            <a
+              href={sheetUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open Google Sheet for ${currentScript?.ID}`}
+              className={sheetActionClass}
+            >
+              {sheetAction}
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-label={currentScript ? 'Open Google Sheet: no sheet linked to this Short' : 'Open Google Sheet: select a Short first'}
+              title={currentScript ? 'No sheet linked to this Short' : 'Select a Short first'}
+              className={sheetActionClass}
+            >
+              {sheetAction}
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );

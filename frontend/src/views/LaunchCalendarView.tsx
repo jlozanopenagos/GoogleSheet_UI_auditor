@@ -190,6 +190,10 @@ function formatFullDateHeading(isoDate: string): string {
 }
 
 interface LaunchCalendarViewProps {
+  initialDay?: string | null;
+  onConsumeInitialDay?: () => void;
+  preferredViewMode?: 'month' | 'week';
+  onViewModeChange?: (mode: 'month' | 'week') => void;
   initialScriptId?: string | null;
   onConsumeInitialId?: () => void;
   onOpenIdInTab: (id: string, tab: ActiveTab) => void;
@@ -199,6 +203,10 @@ interface LaunchCalendarViewProps {
 }
 
 export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
+  initialDay,
+  onConsumeInitialDay,
+  preferredViewMode,
+  onViewModeChange,
   initialScriptId,
   onConsumeInitialId,
   onOpenIdInTab,
@@ -208,7 +216,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
 }) => {
   const today = useMemo(() => new Date(), []);
   const [viewDate, setViewDate] = useState<Date>(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [viewMode, setViewMode] = useState<'month' | 'week'>('month');
+  const [viewMode, setViewMode] = useState<'month' | 'week'>(() => preferredViewMode ?? (window.matchMedia?.('(max-width: 639px)').matches ? 'week' : 'month'));
   const [selectedLanguage, setSelectedLanguage] = useState<string>('all');
 
   // Form / Scheduler state
@@ -286,6 +294,19 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
   useEffect(() => {
     loadCalendar();
   }, [activeMonthKey, viewMode, selectedLanguage]);
+
+  useEffect(() => {
+    if (!initialDay) return;
+    setSelectedIsoDate(initialDay);
+    setViewDate(new Date(initialDay + 'T12:00:00'));
+    setInspectedIsoDate(initialDay);
+    onConsumeInitialDay?.();
+  }, [initialDay]);
+
+  const changeViewMode = (mode: 'month' | 'week') => {
+    setViewMode(mode);
+    onViewModeChange?.(mode);
+  };
 
   // Accept incoming ID routed from Bingo green/violet cards
   useEffect(() => {
@@ -524,7 +545,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
             <button
               type="button"
               aria-pressed={viewMode === 'month'}
-              onClick={() => setViewMode('month')}
+              onClick={() => changeViewMode('month')}
               className="workspace-action workspace-action-choice workspace-action-small"
             >
               Month
@@ -532,7 +553,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
             <button
               type="button"
               aria-pressed={viewMode === 'week'}
-              onClick={() => setViewMode('week')}
+              onClick={() => changeViewMode('week')}
               className="workspace-action workspace-action-choice workspace-action-small"
             >
               Week
@@ -622,7 +643,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
           </div>
 
           <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-brand-accent/20 text-brand-accent border border-brand-accent/40">
-            Scheduled IDs appear as Launched in the ID checklist
+            Scheduled IDs appear as On calendar in the ID checklist
           </span>
         </div>
 
@@ -651,7 +672,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
 
           <div className="md:col-span-3 flex flex-col gap-1">
             <label htmlFor="launch-date" className="text-[11px] font-bold uppercase tracking-wider text-brand-text/60 flex items-center justify-between">
-              <span>Launch Date</span>
+              <span>Publish date</span>
               <span className="mono-font text-brand-accent">{formatShortDateLabel(selectedIsoDate)}</span>
             </label>
             <input
@@ -676,7 +697,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
               className="workspace-action flex-1"
             >
               {isChecking ? <Loader2 className="w-4 h-4 animate-spin text-brand-accent" /> : <ShieldCheck className="w-4 h-4 text-brand-accent" />}
-              <span>Check ID</span>
+              <span>Preview readiness</span>
             </button>
 
             <button
@@ -685,12 +706,16 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
               className="workspace-action workspace-action-primary workspace-action-large flex-1"
             >
               {isScheduling ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              <span>Add to Calendar</span>
+              <span>{preflight?.readiness.readiness_ok && preflight.cadence.cadence_ok ? 'Confirm schedule' : 'Add to Calendar'}</span>
             </button>
           </div>
         </form>
 
-        {!scriptIdInput.trim() && <p className="text-sm text-brand-text/80">Enter a script ID to check readiness and schedule it.</p>}
+        <p className="text-sm text-brand-text/80">
+          {preflight
+            ? 'Review readiness and any publishing warnings below before confirming.'
+            : 'Preview readiness checks for issues. Add to Calendar checks and saves the date if the Short is ready.'}
+        </p>
 
         {/* Live Readiness & Daily Cadence Diagnostic Panel */}
         {preflight && (
@@ -1113,7 +1138,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex flex-wrap items-center justify-end gap-1">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1123,6 +1148,20 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                                 className="px-2 py-1 rounded-lg bg-brand-surface hover:bg-brand-card border border-brand-border text-[11px] font-semibold text-brand-accent cursor-pointer"
                               >
                                 Open
+                              </button>
+                              <button
+                                type="button"
+                                className="workspace-action workspace-action-small"
+                                onClick={() => {
+                                  setScriptIdInput(item.id);
+                                  setSelectedIsoDate(item.launch_date);
+                                  setPreflight(null);
+                                  setInspectedIsoDate(null);
+                                  setSchedulerOpen(true);
+                                  requestAnimationFrame(() => scriptIdInputRef.current?.form?.querySelector<HTMLInputElement>('input[type="date"]')?.focus());
+                                }}
+                              >
+                                Move to another date
                               </button>
                               <button
                                 type="button"

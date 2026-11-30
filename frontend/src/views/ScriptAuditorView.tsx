@@ -1,13 +1,16 @@
+import { GeminiProposal } from '../components/GeminiProposal';
+import { useGeminiProposal } from '../hooks/useGeminiProposal';
 import { CopyButton } from '../components/CopyButton';
 import { useFieldHighlight } from '../hooks/useFieldHighlight';
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Check, Save, FileText, Pencil, Loader2, Calendar, Sparkles, AlertCircle, ExternalLink } from 'lucide-react';
+import { ChevronDown, Check, Save, FileText, Pencil, Loader2, Calendar, Sparkles, AlertCircle } from 'lucide-react';
 import { ScriptRecord } from '../types';
 import { updateScriptFields, doctorScriptWithGemini } from '../services/api';
 
 interface ScriptAuditorViewProps {
   script: ScriptRecord | null;
   recordLookup?: React.ReactNode;
+  onDraftChange?: (dirty: boolean) => void;
   onScriptUpdated: (updated: ScriptRecord) => void;
   onError: (msg: string) => void;
   onSuccess: (msg: string) => void;
@@ -16,6 +19,7 @@ interface ScriptAuditorViewProps {
 export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
   script,
   recordLookup,
+  onDraftChange,
   onScriptUpdated,
   onError,
   onSuccess,
@@ -54,6 +58,14 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
     }
   }, [script?.ID, script?.SCRIPT_CHANGED, script?.script_ready, script?.script_date]);
 
+  const revisionProposal = useGeminiProposal(scriptChanged, initialScriptChanged, (text) => {
+    setScriptChanged(text);
+    revisionHighlight.highlight();
+  });
+
+  const hasDraft = scriptChanged !== initialScriptChanged || scriptReady !== initialScriptReady || scriptDate !== initialScriptDate;
+  useEffect(() => onDraftChange?.(hasDraft), [hasDraft, onDraftChange]);
+
   if (!script) {
     return (
       <p className="text-sm text-brand-text/80">Open a script to compare the original with its revision.</p>
@@ -69,8 +81,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
 
   // Check if script text or production metadata (Col E / Col F) has been modified
   const hasScriptChanged = scriptChanged !== initialScriptChanged;
-  const hasMetaChanged = scriptReady !== initialScriptReady || scriptDate !== initialScriptDate;
-  const hasUnsavedChanges = hasScriptChanged || hasMetaChanged;
+  const hasUnsavedChanges = hasDraft;
   const visibleSaveError = hasUnsavedChanges ? saveError : null;
   const isSaveEnabled = hasUnsavedChanges && !isUpdating && !isDoctoring;
 
@@ -91,8 +102,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
         original_script: script.script,
       });
 
-      setScriptChanged(res.doctored_script);
-      revisionHighlight.highlight();
+      if (!revisionProposal.receive(res.doctored_script)) return;
       onSuccess(`Script doctored with Gemini (${res.word_count} words). Click 'Save revisions' to push to Google Sheets.`);
     } catch (err: any) {
       onError(err.message || 'Failed to doctor script with Gemini.');
@@ -144,12 +154,8 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
           <p className="mt-1 text-xs text-brand-muted">{formatTag(script)}</p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
-          {script.sheet_url && (
-            <a className="workspace-action workspace-action-link workspace-action-small" href={script.sheet_url} target="_blank" rel="noopener noreferrer">
-              Open Google Sheet <ExternalLink className="size-3.5" aria-hidden="true" />
-            </a>
-          )}
           {recordLookup}
+          {hasDraft && <span className="self-center text-xs text-brand-warning">Unsaved changes</span>}
         </div>
       </header>
 
@@ -191,6 +197,9 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
             />
           </div>
 
+          {revisionProposal.proposal !== null && (
+            <GeminiProposal text={revisionProposal.proposal} subject="Gemini script proposal" onApply={revisionProposal.accept} onKeep={revisionProposal.dismiss} />
+          )}
           <div className="mt-3 flex items-center justify-between text-xs text-brand-text/75">
             <span>Word count: {scriptChanged ? scriptChanged.trim().split(/\s+/).length : 0} words</span>
             <span>Character count: {scriptChanged.length}</span>
@@ -236,13 +245,13 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-bold text-brand-text flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-brand-accent" />
-                    Scheduled date
+                    Script ready date
                   </span>
                   <span className="text-[10px] text-brand-text/75 mono-font">DD/MM/YY</span>
                 </div>
                 <input
                   type="text"
-                  aria-label="Scheduled date (DD/MM/YY)"
+                  aria-label="Script ready date (DD/MM/YY)"
                   value={scriptDate}
                   onChange={(e) => setScriptDate(e.target.value)}
                   placeholder="31/01/26"

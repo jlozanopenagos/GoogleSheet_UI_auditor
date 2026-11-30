@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, FilePenLine, ListChecks, Text, Upload, type LucideIcon } from 'lucide-react';
+import { Calendar, ChevronDown, FilePenLine, ListChecks, Text, Upload, type LucideIcon } from 'lucide-react';
 import { ActiveTab } from '../types';
 
 export interface NavTabItem {
@@ -13,27 +13,27 @@ const TABS: NavTabItem[] = [
     id: 'script_auditor',
     label: 'Script auditor',
     icon: FilePenLine,
-    },
+  },
   {
     id: 'description_creation',
     label: 'Title & description',
     icon: Text,
-    },
+  },
   {
     id: 'id_checklist',
     label: 'ID checklist',
     icon: ListChecks,
-    },
+  },
   {
     id: 'launch_calendar',
     label: 'Launch calendar',
     icon: Calendar,
-    },
+  },
   {
     id: 'youtube_upload',
     label: 'YouTube upload',
     icon: Upload,
-    },
+  },
 ];
 
 interface NavigationTabsProps {
@@ -42,29 +42,37 @@ interface NavigationTabsProps {
 }
 
 export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onTabChange }) => {
-  return (
-    <nav
-      aria-label="Application Tabs"
-      className="flex min-w-0 max-w-full overflow-x-auto px-1 py-1"
-    >
-      {TABS.map((tab) => {
-        const Icon = tab.icon;
-        const isActive = activeTab === tab.id;
+  const ActiveIcon = (TABS.find((tab) => tab.id === activeTab) ?? TABS[0]).icon;
 
-        return (
+  return (
+    <nav aria-label="Application Tabs" className="min-w-0 w-full sm:w-auto sm:max-w-full">
+      <div className="workspace-nav-picker relative sm:hidden" data-section={activeTab}>
+        <ActiveIcon className="workspace-nav-picker-icon size-4" aria-hidden="true" />
+        <select
+          aria-label="Go to section"
+          value={activeTab}
+          onChange={(event) => onTabChange(event.target.value as ActiveTab)}
+          className="workspace-nav-select w-full appearance-none rounded-lg pl-10 pr-10 text-sm font-semibold"
+        >
+          {TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-brand-muted" aria-hidden="true" />
+      </div>
+      <div className="workspace-nav-rail hidden overflow-x-auto sm:flex">
+        {TABS.map(({ id, label, icon: Icon }) => (
           <button
-            key={tab.id}
+            key={id}
             type="button"
-            aria-current={isActive ? 'page' : undefined}
-            onClick={() => onTabChange(tab.id)}
+            aria-current={activeTab === id ? 'page' : undefined}
+            onClick={() => onTabChange(id)}
             className="workspace-tab"
-            data-section={tab.id}
+            data-section={id}
           >
-            <Icon className="workspace-tab-icon" aria-hidden="true" />
-            <span>{tab.label}</span>
+            <span className="workspace-tab-symbol" aria-hidden="true"><Icon className="size-4" /></span>
+            <span>{label}</span>
           </button>
-        );
-      })}
+        ))}
+      </div>
     </nav>
   );
 };

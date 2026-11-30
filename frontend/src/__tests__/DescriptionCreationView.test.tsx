@@ -121,6 +121,22 @@ describe('DescriptionCreationView - Short Title (Column J)', () => {
     expect(onError).toHaveBeenCalledWith(expect.stringContaining('Column D'));
   });
 
+  it('keeps edits made during description generation until the suggestion is applied', async () => {
+    let resolve!: (result: Awaited<ReturnType<typeof api.generateGeminiDescription>>) => void;
+    vi.mocked(api.generateGeminiDescription).mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    render(<DescriptionCreationView script={makeScript({ short_description: 'Saved description', SCRIPT_CHANGED: 'Revised script' })}
+      onScriptUpdated={onScriptUpdated} onError={onError} onSuccess={onSuccess} />);
+    const input = screen.getByRole('textbox', { name: /^Description$/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate with Gemini' }));
+    fireEvent.change(input, { target: { value: 'My edits during generation' } });
+    resolve({ script_id: 'EE01', short_description: 'Generated suggestion', word_count: 2, character_count: 20, hashtags: [] });
+
+    const apply = await screen.findByRole('button', { name: 'Apply to draft' });
+    expect(input).toHaveValue('My edits during generation');
+    fireEvent.click(apply);
+    expect(input).toHaveValue('Generated suggestion');
+  });
+
   it('generates distinct thumbnail titles without auto-saving and tracks previous_titles across retries', async () => {
     vi.mocked(api.generateGeminiTitle)
       .mockResolvedValueOnce({
@@ -177,6 +193,8 @@ describe('DescriptionCreationView - Short Title (Column J)', () => {
         previous_titles: ['Existing Title', 'The old theater lucky secret'],
       });
     });
+    expect(input.value).toBe('The old theater lucky secret');
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply to draft' }));
     expect(input.value).toBe('Why good luck fails backstage');
     expect(api.updateTitleField).not.toHaveBeenCalled();
 

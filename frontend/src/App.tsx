@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { IdSearchBar } from './components/IdSearchBar';
 import { NotificationToast } from './components/NotificationToast';
@@ -14,18 +14,47 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('script_auditor');
   const [currentScript, setCurrentScript] = useState<ScriptRecord | null>(null);
   const [calendarTargetId, setCalendarTargetId] = useState<string | null>(null);
+  const [calendarTargetDate, setCalendarTargetDate] = useState<string | null>(null);
+  const [calendarMode, setCalendarMode] = useState<'month' | 'week' | undefined>(() => {
+    const saved = sessionStorage.getItem('launch-calendar-view');
+    return saved === 'month' || saved === 'week' ? saved : undefined;
+  });
+  const [metadataTarget, setMetadataTarget] = useState<'title' | 'description' | null>(null);
   const [calendarVersion, setCalendarVersion] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(false);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  const [hasDraft, setHasDraft] = useState(false);
+
+  useEffect(() => {
+    if (!hasDraft) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasDraft]);
+
+  const mayLeave = () => !hasDraft || window.confirm('Discard unsaved changes? Choose Cancel to keep editing.');
+
+  const changeTab = (tab: ActiveTab) => {
+    if (tab === activeTab) return true;
+    if (!mayLeave()) return false;
+    setHasDraft(false);
+    setActiveTab(tab);
+    setNotification(null);
+    return true;
+  };
+
   const handleSearch = async (id: string, targetTab = activeTab) => {
+    if (currentScript?.ID === id.trim().toUpperCase()) return true;
+    if (!mayLeave()) return false;
     setIsLoading(true);
     setNotification(null);
 
     try {
       const record = await fetchScriptById(id);
+      setHasDraft(false);
       setCurrentScript(record);
-      if (targetTab === 'script_auditor') return true;
+      if (targetTab === 'script_auditor' || targetTab === 'description_creation') return true;
       const lang = record.language ? record.language.charAt(0).toUpperCase() + record.language.slice(1).toLowerCase() : '';
       const vtype = record.video_type ? record.video_type.replace('_', ' ').toLowerCase() : '';
       setNotification({
@@ -44,24 +73,26 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleSelectIdFromMatrix = async (id: string, targetTab?: ActiveTab) => {
-    setActiveTab(targetTab || 'script_auditor');
-    await handleSearch(id, targetTab || 'script_auditor');
+  const handleSelectIdFromMatrix = async (id: string, targetTab?: ActiveTab, field?: 'title' | 'description') => {
+    if (!changeTab(targetTab || 'script_auditor')) return;
+    if (await handleSearch(id, targetTab || 'script_auditor')) setMetadataTarget(field ?? null);
   };
 
   const handleScheduleInCalendar = (id: string) => {
-    setCalendarTargetId(id.trim().toUpperCase());
-    setNotification(null);
-    setActiveTab('launch_calendar');
+    if (changeTab('launch_calendar')) setCalendarTargetId(id.trim().toUpperCase());
+  };
+
+  const handleViewCalendarDay = (date: string) => {
+    if (changeTab('launch_calendar')) setCalendarTargetDate(date);
   };
 
   const handleOpenIdFromCalendar = async (id: string, targetTab: ActiveTab) => {
-    setActiveTab(targetTab);
+    if (!changeTab(targetTab)) return;
     await handleSearch(id, targetTab);
   };
 
   const handleScriptUpdated = (updated: ScriptRecord) => {
-    setCurrentScript(updated);
+    setCurrentScript((current) => current?.ID === updated.ID ? updated : current);
   };
 
   const handleError = (message: string) => {
@@ -77,17 +108,14 @@ export const App: React.FC = () => {
       {/* Top Application Header with Modular Navigation */}
       <Header
         activeTab={activeTab}
-        onTabChange={(tab) => {
-          setActiveTab(tab);
-          setNotification(null);
-        }}
+        onTabChange={changeTab}
         currentScript={currentScript}
       />
 
       {/* Main Content Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         {/* Universal ID Search Bar: shown on Script Auditor & Description Creator tabs */}
-        {activeTab !== 'id_checklist' && activeTab !== 'launch_calendar' && (activeTab !== 'script_auditor' || !currentScript) && (
+        {activeTab !== 'id_checklist' && activeTab !== 'launch_calendar' && (!currentScript || (activeTab !== 'script_auditor' && activeTab !== 'description_creation')) && (
           <IdSearchBar
             onSearch={handleSearch}
             isLoading={isLoading}
@@ -112,6 +140,7 @@ export const App: React.FC = () => {
             recordLookup={currentScript && (
               <IdSearchBar onSearch={handleSearch} isLoading={isLoading} activeId={currentScript.ID} inRecordHeader />
             )}
+            onDraftChange={setHasDraft}
             onScriptUpdated={handleScriptUpdated}
             onError={handleError}
             onSuccess={handleSuccess}
@@ -120,7 +149,14 @@ export const App: React.FC = () => {
 
         {activeTab === 'description_creation' && (
           <DescriptionCreationView
+            focusField={metadataTarget}
+            onFocusFieldConsumed={() => setMetadataTarget(null)}
+            key={currentScript?.ID}
             script={currentScript}
+            recordLookup={currentScript && (
+              <IdSearchBar onSearch={handleSearch} isLoading={isLoading} activeId={currentScript.ID} inRecordHeader />
+            )}
+            onDraftChange={setHasDraft}
             onScriptUpdated={handleScriptUpdated}
             onError={handleError}
             onSuccess={handleSuccess}
@@ -131,6 +167,7 @@ export const App: React.FC = () => {
           <IdChecklistView
             onSelectId={handleSelectIdFromMatrix}
             onScheduleInCalendar={handleScheduleInCalendar}
+            onViewCalendarDay={handleViewCalendarDay}
             calendarVersion={calendarVersion}
             onError={handleError}
             onSuccess={handleSuccess}
@@ -140,6 +177,13 @@ export const App: React.FC = () => {
         {activeTab === 'launch_calendar' && (
           <LaunchCalendarView
             initialScriptId={calendarTargetId}
+            initialDay={calendarTargetDate}
+            onConsumeInitialDay={() => setCalendarTargetDate(null)}
+            preferredViewMode={calendarMode}
+            onViewModeChange={(mode) => {
+              setCalendarMode(mode);
+              sessionStorage.setItem('launch-calendar-view', mode);
+            }}
             onConsumeInitialId={() => setCalendarTargetId(null)}
             onOpenIdInTab={handleOpenIdFromCalendar}
             onCalendarChanged={() => setCalendarVersion((v) => v + 1)}
@@ -151,7 +195,10 @@ export const App: React.FC = () => {
         {activeTab === 'youtube_upload' && (
           <YouTubeUploadView
             script={currentScript}
-            onOpenTab={(tab) => setActiveTab(tab)}
+            onOpenTab={changeTab}
+            onEditMetadata={(field) => {
+              if (changeTab('description_creation')) setMetadataTarget(field);
+            }}
             onError={handleError}
             onSuccess={handleSuccess}
           />

@@ -80,7 +80,7 @@ describe('IdChecklistView', () => {
     const search = screen.getByRole('textbox', { name: 'Search IDs' });
     fireEvent.change(search, { target: { value: 'EE02' } });
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByRole('button', { name: 'EE02 · Ready' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'EE02 · Script + description' })).toBeInTheDocument();
     expect(search).toHaveValue('EE02');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -96,20 +96,20 @@ describe('IdChecklistView', () => {
     );
 
     expect(await screen.findByText('EE01')).toBeInTheDocument();
-    expect(screen.getByText('Launched (1)')).toBeInTheDocument();
-    expect(screen.getByText('Ready (1)')).toBeInTheDocument();
+    expect(screen.getByText('On calendar (1)')).toBeInTheDocument();
+    expect(screen.getByText('Script + description (1)')).toBeInTheDocument();
     expect(screen.getByText('Script only (1)')).toBeInTheDocument();
     expect(screen.getByText('No script (1)')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'EE01 · Launched' })).toHaveTextContent('Launched');
-    expect(screen.getByRole('button', { name: 'EE02 · Ready' })).toHaveTextContent('Ready');
+    expect(screen.getByRole('button', { name: 'EE01 · On calendar' })).toHaveTextContent('On calendar');
+    expect(screen.getByRole('button', { name: 'EE02 · Script + description' })).toHaveTextContent('Script + description');
     expect(screen.getByRole('button', { name: 'EE03 · Script only' })).toHaveTextContent('Script only');
     expect(screen.getByRole('button', { name: 'EE04 · No script' })).toHaveTextContent('No script');
 
-    // Clicking green tile EE02 shows inspection banner with Schedule in Calendar button & Col J title status
+    // Clicking green tile EE02 shows inspection banner with Check scheduling readiness button & Col J title status
     fireEvent.click(screen.getByText('EE02'));
     expect(await screen.findByText(/Col J \(Title\): ✓ Filled/)).toBeInTheDocument();
     expect(screen.getByText(/Title: "Ready Short Title"/)).toBeInTheDocument();
-    const scheduleBtn = await screen.findByRole('button', { name: /Schedule in Calendar/i });
+    const scheduleBtn = await screen.findByRole('button', { name: /Check scheduling readiness/i });
     fireEvent.click(scheduleBtn);
     expect(onScheduleInCalendar).toHaveBeenCalledWith('EE02');
 

@@ -57,6 +57,16 @@ describe('LaunchCalendarView', () => {
     });
   });
 
+  it('opens the requested day when arriving from the checklist', async () => {
+    const onConsumeInitialDay = vi.fn();
+    render(<LaunchCalendarView initialDay="2026-03-11" onConsumeInitialDay={onConsumeInitialDay}
+      onOpenIdInTab={onOpenIdInTab} onError={onError} onSuccess={onSuccess} />);
+
+    expect(await screen.findByRole('dialog', { name: 'Day details for 11/03/26' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'March 2026' })).toBeInTheDocument();
+    expect(onConsumeInitialDay).toHaveBeenCalled();
+  });
+
   it('offers a retry and shows an empty count only after a successful load', async () => {
     vi.mocked(api.fetchCalendarEntries)
       .mockRejectedValueOnce(new Error('Unexpected end of JSON input'))
@@ -254,7 +264,7 @@ describe('LaunchCalendarView', () => {
     const input = screen.getByPlaceholderText(/e\.g\. EF01/i);
     fireEvent.click(screen.getByRole('button', { name: 'Schedule a Short' }));
     fireEvent.change(input, { target: { value: 'ef01' } });
-    fireEvent.click(screen.getByRole('button', { name: /Check ID/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Preview readiness/i }));
 
     expect(await screen.findByText('Check Column E & Add to Calendar')).toBeInTheDocument();
     expect(screen.getByText(/Col D Script Revision/i)).toBeInTheDocument();

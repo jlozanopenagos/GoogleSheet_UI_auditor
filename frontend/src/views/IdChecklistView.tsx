@@ -18,8 +18,8 @@ import { MatrixItem, MatrixCategoryData, ActiveTab } from '../types';
 import { fetchMatrixCategory } from '../services/api';
 
 const STATUS_PRESENTATION = {
-  violet: { label: 'Launched', icon: Calendar },
-  green: { label: 'Ready', icon: CheckCircle2 },
+  violet: { label: 'On calendar', icon: Calendar },
+  green: { label: 'Script + description', icon: CheckCircle2 },
   yellow: { label: 'Script only', icon: FileText },
   grey: { label: 'No script', icon: Circle },
 } satisfies Record<MatrixItem['status'], { label: string; icon: typeof Circle }>;
@@ -39,7 +39,8 @@ const VIDEO_TYPES = [
 ] as const;
 
 interface IdChecklistViewProps {
-  onSelectId: (id: string, targetTab?: ActiveTab) => void;
+  onSelectId: (id: string, targetTab?: ActiveTab, field?: 'title' | 'description') => void;
+  onViewCalendarDay?: (date: string) => void;
   onScheduleInCalendar?: (id: string) => void;
   calendarVersion?: number;
   onError: (message: string) => void;
@@ -48,6 +49,7 @@ interface IdChecklistViewProps {
 
 export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
   onSelectId,
+  onViewCalendarDay,
   onScheduleInCalendar,
   calendarVersion = 0,
 }) => {
@@ -260,7 +262,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             className="workspace-action workspace-action-choice workspace-action-small"
           >
             <Calendar className="h-3.5 w-3.5 shrink-0 text-brand-scheduled" aria-hidden="true" />
-            <span>Launched{!isLoading && !loadFailed && ` (${stats.violetCount})`}</span>
+            <span>On calendar{!isLoading && !loadFailed && ` (${stats.violetCount})`}</span>
           </button>
           <button
             type="button"
@@ -269,7 +271,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             className="workspace-action workspace-action-choice workspace-action-small"
           >
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand-ready" aria-hidden="true" />
-            <span>Ready{!isLoading && !loadFailed && ` (${stats.greenCount})`}</span>
+            <span>Script + description{!isLoading && !loadFailed && ` (${stats.greenCount})`}</span>
           </button>
           <button
             type="button"
@@ -341,9 +343,9 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
                   }`}
                 >
                   {activeItem.status === 'violet'
-                    ? `Launched · ${activeItem.launch_date || 'On Calendar'}`
+                    ? `On calendar · ${activeItem.launch_date || 'On Calendar'}`
                     : activeItem.status === 'green'
-                    ? 'Ready (Script + Description)'
+                    ? 'Script + description saved'
                     : activeItem.status === 'yellow'
                     ? 'Script Ready · Needs Description'
                     : 'Needs Script'}
@@ -367,33 +369,38 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {onScheduleInCalendar && (activeItem.status === 'green' || activeItem.status === 'violet') && (
+            {activeItem.status === 'violet' && activeItem.launch_date_iso && onViewCalendarDay && (
+              <button type="button" className="workspace-action" onClick={() => onViewCalendarDay(activeItem.launch_date_iso!)}>
+                <Calendar className="size-4" aria-hidden="true" /> View in calendar
+              </button>
+            )}
+            {onScheduleInCalendar && (activeItem.status === 'green' || (activeItem.status === 'violet' && (!activeItem.launch_date_iso || !onViewCalendarDay))) && (
               <button
                 type="button"
                 onClick={() => onScheduleInCalendar(activeItem.id)}
                 className="workspace-action workspace-action-primary workspace-action-large"
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>{activeItem.status === 'violet' ? 'View / Move in Calendar' : 'Schedule in Calendar'}</span>
+                <span>{activeItem.status === 'violet' ? 'Open scheduling form' : 'Check scheduling readiness'}</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => onSelectId(activeItem.id, 'script_auditor')}
-              className="workspace-action"
+              className={activeItem.status === 'grey' ? 'workspace-action workspace-action-primary' : 'workspace-action'}
             >
               <FileEdit className="w-3.5 h-3.5 text-brand-accent" />
-              <span>Open in Script Auditor</span>
+              <span>{activeItem.status === 'grey' ? 'Write script revision' : 'Open in Script Auditor'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => onSelectId(activeItem.id, 'description_creation')}
-              className="workspace-action"
+              onClick={() => onSelectId(activeItem.id, 'description_creation', activeItem.status === 'yellow' ? 'description' : !activeItem.has_short_title ? 'title' : undefined)}
+              className={activeItem.status === 'yellow' ? 'workspace-action workspace-action-primary' : 'workspace-action'}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Open in Title &amp; Description</span>
+              <span>{activeItem.status === 'yellow' ? 'Write description' : !activeItem.has_short_title ? 'Edit title' : 'Open in Title & Description'}</span>
             </button>
           </div>
         </div>
@@ -456,7 +463,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
                     item.short_title || 'Empty'
                   }\nStatus: ${
                     item.status === 'violet'
-                      ? `Violet (Launched on ${item.launch_date || 'YouTube Calendar'})`
+                      ? `On calendar ( ${item.launch_date || 'YouTube Calendar'})`
                       : item.status === 'green'
                       ? 'Green (Ready: Script + Description)'
                       : item.status === 'yellow'

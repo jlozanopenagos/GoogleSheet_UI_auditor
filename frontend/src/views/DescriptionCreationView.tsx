@@ -1,12 +1,18 @@
+import { GeminiProposal } from '../components/GeminiProposal';
+import { useGeminiProposal } from '../hooks/useGeminiProposal';
 import { CopyButton } from '../components/CopyButton';
 import { useFieldHighlight } from '../hooks/useFieldHighlight';
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, FileText, Pencil, Sparkles, Save, Loader2, AlertCircle, RefreshCw, ExternalLink, Type } from 'lucide-react';
+import { ChevronDown, FileText, Pencil, Sparkles, Save, Loader2, AlertCircle, RefreshCw, Type } from 'lucide-react';
 import { ScriptRecord } from '../types';
 import { updateDescriptionField, updateTitleField, generateGeminiDescription, generateGeminiTitle } from '../services/api';
 
 interface DescriptionCreationViewProps {
   script: ScriptRecord | null;
+  focusField?: 'title' | 'description' | null;
+  onFocusFieldConsumed?: () => void;
+  recordLookup?: React.ReactNode;
+  onDraftChange?: (dirty: boolean) => void;
   onScriptUpdated: (updated: ScriptRecord) => void;
   onError: (msg: string) => void;
   onSuccess: (msg: string) => void;
@@ -14,6 +20,10 @@ interface DescriptionCreationViewProps {
 
 export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = ({
   script,
+  focusField,
+  onFocusFieldConsumed,
+  recordLookup,
+  onDraftChange,
   onScriptUpdated,
   onError,
   onSuccess,
@@ -59,6 +69,29 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
       setShortTitle(initialTitleVal);
     }
   }, [script?.ID, script?.short_title]);
+
+  const titleProposal = useGeminiProposal(shortTitle, initialTitle, (text) => {
+    setShortTitle(text);
+    titleHighlight.highlight();
+  });
+  const descriptionProposal = useGeminiProposal(description, initialDescription, (text) => {
+    setGeminiResult(text);
+    setDescription(text);
+    descriptionHighlight.highlight();
+  });
+
+  useEffect(() => {
+    if (!script || !focusField) return;
+    if (focusField === 'description' && !descriptionHighlight.ref.current) {
+      setManualModeActive(true);
+      return;
+    }
+    (focusField === 'title' ? titleHighlight.ref.current : descriptionHighlight.ref.current)?.focus();
+    onFocusFieldConsumed?.();
+  }, [script, focusField, manualModeActive, onFocusFieldConsumed]);
+
+  const hasDraft = description !== initialDescription || shortTitle.trim() !== initialTitle.trim();
+  useEffect(() => onDraftChange?.(hasDraft), [hasDraft, onDraftChange]);
 
   if (!script) {
     return (
@@ -108,12 +141,11 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
         previous_titles: avoidList,
       });
 
-      setShortTitle(res.short_title);
-      titleHighlight.highlight();
+      const applied = titleProposal.receive(res.short_title);
       setPreviousTitles((prev) =>
         prev.includes(res.short_title) ? prev : [...prev, res.short_title]
       );
-      onSuccess(
+      if (applied) onSuccess(
         `Gemini generated thumbnail title (${res.word_count} words, ${res.character_count} chars). Click 'Save title' to apply or regenerate for another angle.`
       );
     } catch (err: any) {
@@ -189,9 +221,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
         script_changed: script.SCRIPT_CHANGED,
       });
 
-      setGeminiResult(res.short_description);
-      setDescription(res.short_description);
-      descriptionHighlight.highlight();
+      if (!descriptionProposal.receive(res.short_description)) return;
       onSuccess(`Gemini generated SEO description (${res.word_count} words, ${res.hashtags.length} hashtags). Click 'Save description' to apply.`);
     } catch (err: any) {
       onError(err.message || 'Gemini generation failed.');
@@ -205,34 +235,18 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
 
   return (
     <div className="space-y-6">
-      {/* Target Expression & ID Header Label */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 record-context border rounded-2xl px-4 py-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-card text-brand-accent border border-brand-border mono-font">
-              {formatTag(script)}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-card text-brand-accent border border-brand-border">
-              YouTube Shorts SEO
-            </span>
-          </div>
-          <h2 key={script.ID} className="motion-appear text-lg font-bold text-brand-text mt-1.5 tracking-tight">
-            Editing <span className="text-brand-accent mono-font font-extrabold">{script.ID}</span> · <span className="text-brand-text font-medium">"{script.expression || 'No expression label'}"</span>
+      <header className="record-context flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="motion-appear break-words text-lg font-bold tracking-tight">
+            <span className="mono-font">{script.ID}</span> · {script.expression || 'Untitled script'}
           </h2>
+          <p className="mt-1 text-xs text-brand-muted">{formatTag(script)}</p>
         </div>
-
-        {script.sheet_url && (
-          <a
-            href={script.sheet_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="workspace-action workspace-action-link workspace-action-small"
-          >
-            <span>Open in Google Sheet</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        )}
-      </div>
+        <div className="flex flex-wrap items-start gap-2">
+          {recordLookup}
+          {hasDraft && <span className="self-center text-xs text-brand-warning">Unsaved changes</span>}
+        </div>
+      </header>
 
       {/* Short Title · Column J Card */}
       <div className="editing-panel border rounded-2xl p-5 space-y-3">
@@ -242,25 +256,16 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
             <h3 className="font-bold text-sm text-brand-text">
               Short title
             </h3>
-            {hasExistingTitle ? (
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-ready/20 text-brand-ready border border-brand-ready/40">
-                Title saved
-              </span>
-            ) : (
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-warning/20 text-brand-warning border border-brand-warning/40">
-                No saved title
-              </span>
-            )}
-            {hasTitleChanged && (
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-warning/10 text-brand-text border border-brand-warning/40">
-                Unsaved edits
-              </span>
-            )}
           </div>
 
           <CopyButton key={script.ID} text={trimmedTitle} label="Copy title" subject="title" onError={onError} />
         </div>
 
+        {titleProposal.proposal !== null && (
+          <GeminiProposal text={titleProposal.proposal} subject="Gemini title proposal" onApply={titleProposal.accept} onKeep={titleProposal.dismiss} />
+        )}
+
+        {!initialTitle.trim() && <p className="text-xs text-brand-muted">Save a title before uploading to YouTube.</p>}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <input
             type="text"
@@ -307,6 +312,9 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
             <span>Save title</span>
           </button>
         </div>
+        <p role="status" className={`text-xs ${hasTitleChanged ? 'text-brand-warning' : 'text-brand-muted'}`}>
+          {hasTitleChanged ? 'Title has unsaved changes' : initialTitle.trim() ? 'Title saved' : 'No saved title'}
+        </p>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-brand-text/60">
           <span className="truncate max-w-xl">
@@ -329,10 +337,15 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
         </div>
       </div>
 
+      {descriptionProposal.proposal !== null && (
+        <GeminiProposal text={descriptionProposal.proposal} subject="Gemini description proposal" onApply={descriptionProposal.accept} onKeep={descriptionProposal.dismiss} />
+      )}
+
       {/* CASE A: Column I is Empty & No Choice made yet */}
       {showInitialEmptyChoice ? (
         <section className="border-t border-brand-border pt-4">
           <h3 className="text-base font-semibold text-brand-text">Shorts description</h3>
+          <p className="mt-1 text-xs text-brand-muted">A saved description is required to schedule or upload this Short.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => setManualModeActive(true)} className="workspace-action workspace-action-primary">
               <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -419,7 +432,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
 
               {/* Action Buttons under right box */}
               <div className="editor-actions sticky bottom-0 z-20 mt-3 py-2 editing-footer border-t border-brand-border flex flex-wrap items-center gap-2">
-                <p role="status" className="w-full text-xs text-brand-text/80">{hasChanged || geminiResult !== null ? 'Unsaved changes' : 'No unsaved changes'}</p>
+                <p role="status" className="w-full text-xs text-brand-text/80">{description !== initialDescription ? 'Description has unsaved changes' : initialDescription.trim() ? 'Description saved' : 'No description saved'}</p>
                 <button
                   type="button"
                   onClick={handleGeminiGenerate}
