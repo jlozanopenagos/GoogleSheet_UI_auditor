@@ -302,7 +302,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
             type="button"
             onClick={loadAuthStatus}
             disabled={isAuthLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-card hover:bg-brand-surface border border-brand-border text-xs font-semibold text-brand-text rounded-xl cursor-pointer"
+            className="workspace-action"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isAuthLoading ? 'animate-spin text-brand-accent' : ''}`} />
             <span>Refresh status</span>
@@ -363,7 +363,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDisconnect(item.id)}
-                    className="w-full py-1.5 px-2.5 rounded-lg bg-brand-dark/70 hover:bg-brand-error/20 border border-brand-border hover:border-brand-error/50 text-[11px] font-semibold text-brand-text/80 hover:text-brand-error flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="workspace-action workspace-action-danger workspace-action-small w-full"
                   >
                     <Unlink className="w-3 h-3" />
                     <span>Disconnect</span>
@@ -373,7 +373,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                     type="button"
                     onClick={() => handleConnect(item.id)}
                     disabled={isConnecting}
-                    className="w-full py-1.5 px-2.5 rounded-lg bg-brand-card hover:bg-brand-accent/10 border border-brand-border hover:border-brand-accent text-[11px] font-bold text-brand-accent hover:text-brand-text flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="workspace-action w-full"
                   >
                     {isConnecting ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -433,7 +433,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 href={preflight.drive_assets.folder_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-xs text-brand-accent hover:text-brand-text bg-brand-card border border-brand-border px-3 py-1.5 rounded-xl font-semibold"
+                className="workspace-action workspace-action-link workspace-action-small"
               >
                 <span>Open Drive Folder</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -505,7 +505,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <div className="font-bold flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5">{hasTitle ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Title (Col J)</span>
                   {!hasTitle && (
-                    <button type="button" onClick={() => onOpenTab('description_creation')} className="underline text-brand-accent cursor-pointer">
+                    <button type="button" onClick={() => onOpenTab('description_creation')} className="workspace-action workspace-action-link workspace-action-small">
                       Edit
                     </button>
                   )}
@@ -517,7 +517,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                 <div className="font-bold flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5">{hasDescription ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}Description (Col I)</span>
                   {!hasDescription && (
-                    <button type="button" onClick={() => onOpenTab('description_creation')} className="underline text-brand-accent cursor-pointer">
+                    <button type="button" onClick={() => onOpenTab('description_creation')} className="workspace-action workspace-action-link workspace-action-small">
                       Edit
                     </button>
                   )}
@@ -607,7 +607,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenTab('description_creation')}
-                    className="text-xs font-semibold text-brand-accent hover:underline cursor-pointer"
+                    className="workspace-action workspace-action-link workspace-action-small"
                   >
                     Edit in Title &amp; description
                   </button>
@@ -683,11 +683,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                       type="button"
                       aria-pressed={visibilityMode === opt.id}
                       onClick={() => setVisibilityMode(opt.id as 'scheduled' | 'public' | 'private')}
-                      className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                        visibilityMode === opt.id
-                          ? 'border-brand-accent bg-brand-accent/15 text-brand-text'
-                          : 'border-brand-border bg-brand-card/50 text-brand-text/75 hover:text-brand-text'
-                      }`}
+                      className="workspace-action workspace-action-choice workspace-action-small w-full"
                     >
                       {opt.label}
                     </button>
@@ -741,11 +737,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                   type="button"
                   onClick={handleStartUpload}
                   disabled={!canUpload}
-                  className={`w-full py-3.5 px-6 rounded-xl font-bold text-sm  flex items-center justify-center gap-2 transition-all ${
-                    canUpload
-                      ? 'workspace-action-primary cursor-pointer'
-                      : 'bg-brand-card/60 text-brand-text/50 cursor-not-allowed border border-brand-border'
-                  }`}
+                  className="workspace-action workspace-action-primary workspace-action-large w-full"
                 >
                   {isUploadInProgress ? (
                     <>
@@ -800,7 +792,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                     href={activeJob.studio_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-card border border-brand-border hover:border-brand-accent text-xs font-bold text-brand-accent"
+                    className="workspace-action workspace-action-link workspace-action-small"
                   >
                     <span>Open in YouTube Studio</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -820,7 +812,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                       type="button"
                       onClick={handleRetryThumbnail}
                       disabled={isRetryingThumb}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-warning/20 border border-brand-warning/40 text-xs font-bold text-brand-warning cursor-pointer"
+                      className="workspace-action"
                     >
                       {isRetryingThumb ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                       <span>Retry Thumbnail</span>

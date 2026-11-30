@@ -30,7 +30,8 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({ type, mess
       </div>
       <button
         onClick={onClose}
-        className="text-brand-text/50 hover:text-brand-text p-1 rounded-lg transition-colors"
+        aria-label="Dismiss notification"
+        className="workspace-action workspace-action-utility workspace-action-small workspace-action-icon"
       >
         <X className="w-4 h-4" />
       </button>

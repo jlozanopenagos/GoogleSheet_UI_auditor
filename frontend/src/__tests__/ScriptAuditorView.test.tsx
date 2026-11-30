@@ -35,6 +35,24 @@ describe('ScriptAuditorView', () => {
     vi.clearAllMocks();
   });
 
+  it('keeps the revision in the editor when saving fails and lets the user retry', async () => {
+    vi.mocked(api.updateScriptFields)
+      .mockRejectedValueOnce(new Error('Connection lost'))
+      .mockResolvedValueOnce({ status: 'success', id: 'EE01' });
+    render(<ScriptAuditorView script={makeScript({ SCRIPT_CHANGED: '' })} onScriptUpdated={onScriptUpdated} onError={onError} onSuccess={onSuccess} />);
+    const revision = screen.getByRole('textbox', { name: 'Script revision' });
+    fireEvent.change(revision, { target: { value: 'New revision' } });
+    expect(screen.getByRole('status')).toHaveTextContent('Unsaved changes');
+    fireEvent.click(screen.getByRole('button', { name: /Save revisions/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your edits are still here.');
+    expect(revision).toHaveValue('New revision');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry save' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved to Google Sheets'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(api.updateScriptFields).toHaveBeenLastCalledWith(expect.objectContaining({ SCRIPT_CHANGED: 'New revision' }));
+  });
+
   it('enables Save when toggling Column E checkbox or editing Column F date without changing Column D', async () => {
     vi.mocked(api.updateScriptFields).mockResolvedValueOnce({ status: 'success', id: 'EE01' });
 
@@ -47,19 +65,19 @@ describe('ScriptAuditorView', () => {
       />
     );
 
-    const saveBtn = screen.getByRole('button', { name: /No changes to save/i });
+    const saveBtn = screen.getByRole('button', { name: 'Save revisions' });
     expect(saveBtn).toBeDisabled();
 
     // Toggle Column E checkbox without touching Column D
     const checkbox = screen.getByRole('checkbox');
     fireEvent.click(checkbox);
-    expect(screen.getByRole('button', { name: /Save revisions to Google Sheets \(EE01\)/i })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save revisions' })).not.toBeDisabled();
 
     // Edit Column F scheduled date
     const dateInput = screen.getByLabelText('Scheduled date (DD/MM/YY)');
     fireEvent.change(dateInput, { target: { value: '25/11/26' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /Save revisions to Google Sheets \(EE01\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save revisions' }));
 
     await waitFor(() => {
       expect(api.updateScriptFields).toHaveBeenCalledWith({
@@ -79,6 +97,6 @@ describe('ScriptAuditorView', () => {
     );
     expect(onSuccess).toHaveBeenCalled();
     expect(screen.getByRole('status')).toHaveTextContent('Saved to Google Sheets');
-    expect(screen.getByRole('button', { name: /No changes to save/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save revisions' })).toBeDisabled();
   });
 });

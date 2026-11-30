@@ -1,6 +1,7 @@
+import { CopyButton } from '../components/CopyButton';
 import { useFieldHighlight } from '../hooks/useFieldHighlight';
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, FileText, Pencil, Sparkles, Copy, Check, Save, Loader2, AlertCircle, RefreshCw, ExternalLink, Type } from 'lucide-react';
+import { ChevronDown, FileText, Pencil, Sparkles, Save, Loader2, AlertCircle, RefreshCw, ExternalLink, Type } from 'lucide-react';
 import { ScriptRecord } from '../types';
 import { updateDescriptionField, updateTitleField, generateGeminiDescription, generateGeminiTitle } from '../services/api';
 
@@ -20,7 +21,6 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
   const titleHighlight = useFieldHighlight<HTMLInputElement>(script?.ID);
   const descriptionHighlight = useFieldHighlight<HTMLTextAreaElement>(script?.ID);
   const [showReference, setShowReference] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [initialDescription, setInitialDescription] = useState('');
   const [description, setDescription] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
@@ -32,7 +32,6 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
   const [isUpdatingTitle, setIsUpdatingTitle] = useState(false);
   const [isGeneratingTitle, setIsGeneratingTitle] = useState(false);
   const [previousTitles, setPreviousTitles] = useState<string[]>([]);
-  const [titleCopied, setTitleCopied] = useState(false);
 
   // Reset transient mode flags when switching script ID
   useEffect(() => {
@@ -40,7 +39,6 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
       setManualModeActive(false);
       setGeminiResult(null);
       setPreviousTitles([]);
-      setTitleCopied(false);
     }
   }, [script?.ID]);
 
@@ -125,17 +123,6 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
     }
   };
 
-  const handleCopyTitle = async () => {
-    if (!trimmedTitle) return;
-    try {
-      await navigator.clipboard.writeText(trimmedTitle);
-      setTitleCopied(true);
-      setTimeout(() => setTitleCopied(false), 2000);
-    } catch {
-      onError('Failed to copy title to clipboard.');
-    }
-  };
-
   const handleSaveTitle = async () => {
     if (!trimmedTitle || !hasTitleChanged || isUpdatingTitle) return;
     setIsUpdatingTitle(true);
@@ -158,17 +145,6 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
       onError(err.message || 'Failed to update title in Google Sheet.');
     } finally {
       setIsUpdatingTitle(false);
-    }
-  };
-
-  const handleCopy = async (textToCopy: string) => {
-    if (!textToCopy) return;
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      onError('Failed to copy description to clipboard.');
     }
   };
 
@@ -250,7 +226,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
             href={script.sheet_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs text-brand-accent hover:text-brand-text bg-brand-card border border-brand-border px-3 py-1.5 rounded-xl hover:border-brand-accent transition-colors font-semibold"
+            className="workspace-action workspace-action-link workspace-action-small"
           >
             <span>Open in Google Sheet</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -282,24 +258,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleCopyTitle}
-            disabled={!trimmedTitle}
-            className="flex items-center gap-1.5 px-3 py-1 bg-brand-card hover:bg-brand-accent/10 border border-brand-border/60 hover:border-brand-accent/60 disabled:opacity-40 text-xs font-semibold text-brand-text rounded-lg transition-colors"
-          >
-            {titleCopied ? (
-              <>
-                <Check className="motion-confirm w-3.5 h-3.5 text-brand-accent" />
-                <span className="text-brand-accent">Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy title</span>
-              </>
-            )}
-          </button>
+          <CopyButton key={script.ID} text={trimmedTitle} label="Copy title" subject="title" onError={onError} />
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -318,7 +277,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
             onClick={handleGeminiGenerateTitle}
             disabled={isGeneratingTitle || isUpdatingTitle}
             title="Generate a fresh thumbnail title from Column D using Gemini"
-            className="px-4 py-2.5 bg-brand-card hover:bg-brand-accent/10 border border-brand-border hover:border-brand-accent text-brand-text rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-40 whitespace-nowrap cursor-pointer"
+            className="workspace-action"
           >
             {isGeneratingTitle ? (
               <>
@@ -340,24 +299,12 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
           <button
             type="button"
             onClick={handleSaveTitle}
+          aria-busy={isUpdatingTitle}
             disabled={!isTitleSaveEnabled}
-            className={`px-5 py-2.5 rounded-xl font-bold text-sm  flex items-center justify-center gap-2 transition-all duration-200 whitespace-nowrap ${
-              isTitleSaveEnabled
-                ? 'workspace-action-primary cursor-pointer'
-                : 'bg-brand-card/60 text-brand-text/65 cursor-not-allowed border border-brand-border'
-            }`}
+            className="workspace-action workspace-action-primary workspace-action-large"
           >
-            {isUpdatingTitle ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
-                <span>Saving...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                <span>Save title</span>
-              </>
-            )}
+            {isUpdatingTitle ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
+            <span>Save title</span>
           </button>
         </div>
 
@@ -418,23 +365,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
                     <span className="text-xs text-brand-text/75 font-normal">(read-only)</span>
                   </h3>
                 </div>
-                <button
-                  onClick={() => handleCopy(geminiResult || initialDescription)}
-                  disabled={!(geminiResult || initialDescription)}
-                  className="flex items-center gap-1.5 px-3 py-1 bg-brand-card hover:bg-brand-accent/10 border border-brand-border/60 hover:border-brand-accent/60 disabled:opacity-40 text-xs font-semibold text-brand-text rounded-lg transition-colors"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="motion-confirm w-3.5 h-3.5 text-brand-accent" />
-                      <span className="text-brand-accent">Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
+                <CopyButton key={script.ID} text={geminiResult || initialDescription} subject="description" onError={onError} />
               </div>
 
               <div className="relative flex-1 min-h-[220px]">
@@ -493,7 +424,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
                   type="button"
                   onClick={handleGeminiGenerate}
                   disabled={isGenerating || isUpdating || !script.SCRIPT_CHANGED}
-                  className="w-full sm:w-auto px-4 py-3 bg-brand-card hover:bg-brand-accent/10 border border-brand-border hover:border-brand-accent text-brand-text rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
+                  className="workspace-action w-full sm:w-auto"
                   title="Generate a new description with Gemini"
                 >
                   {isGenerating ? (
@@ -508,28 +439,12 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
                 <button
                   type="button"
                   onClick={handleSaveDescription}
+                aria-busy={isUpdating}
                   disabled={!isSaveEnabled}
-                  className={`flex-1 w-full py-3 px-6 rounded-xl font-bold text-sm  flex items-center justify-center gap-2 transition-all duration-200 ${
-                    isSaveEnabled
-                      ? 'workspace-action-primary cursor-pointer'
-                      : 'bg-brand-card/60 text-brand-text/65 cursor-not-allowed border border-brand-border'
-                  }`}
+                  className="workspace-action workspace-action-primary workspace-action-large flex-1"
                 >
-                  {isUpdating ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
-                      <span>Saving description to Google Sheets...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      <span>
-                        {hasChanged || geminiResult !== null
-                          ? `Save description to Google Sheets (${script.ID})`
-                          : 'No changes to save'}
-                      </span>
-                    </>
-                  )}
+                  {isUpdating ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
+                  <span>Save description</span>
                 </button>
               </div>
             </div>

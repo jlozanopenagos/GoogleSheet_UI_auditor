@@ -1,11 +1,13 @@
+import { CopyButton } from '../components/CopyButton';
 import { useFieldHighlight } from '../hooks/useFieldHighlight';
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Copy, Check, Save, FileText, Pencil, Loader2, Calendar, Sparkles, ExternalLink } from 'lucide-react';
+import { ChevronDown, Check, Save, FileText, Pencil, Loader2, Calendar, Sparkles, AlertCircle, ExternalLink } from 'lucide-react';
 import { ScriptRecord } from '../types';
 import { updateScriptFields, doctorScriptWithGemini } from '../services/api';
 
 interface ScriptAuditorViewProps {
   script: ScriptRecord | null;
+  recordLookup?: React.ReactNode;
   onScriptUpdated: (updated: ScriptRecord) => void;
   onError: (msg: string) => void;
   onSuccess: (msg: string) => void;
@@ -13,13 +15,13 @@ interface ScriptAuditorViewProps {
 
 export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
   script,
+  recordLookup,
   onScriptUpdated,
   onError,
   onSuccess,
 }) => {
   const revisionHighlight = useFieldHighlight<HTMLTextAreaElement>(script?.ID);
   const [showReference, setShowReference] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,6 +35,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
   const [scriptReady, setScriptReady] = useState(false);
   const [initialScriptDate, setInitialScriptDate] = useState('');
   const [scriptDate, setScriptDate] = useState('');
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDoctoring, setIsDoctoring] = useState(false);
 
@@ -60,7 +63,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
   // Format language and video type for display
   const formatTag = (record: ScriptRecord) => {
     const lang = record.language ? record.language.charAt(0).toUpperCase() + record.language.slice(1).toLowerCase() : '';
-    const vtype = record.video_type ? record.video_type.replace('_', ' ').toLowerCase() : '';
+    const vtype = record.video_type ? record.video_type.replace('_', ' ').toLowerCase().replace(/^./, (first) => first.toUpperCase()) : '';
     return `${lang} · ${vtype}`;
   };
 
@@ -68,21 +71,11 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
   const hasScriptChanged = scriptChanged !== initialScriptChanged;
   const hasMetaChanged = scriptReady !== initialScriptReady || scriptDate !== initialScriptDate;
   const hasUnsavedChanges = hasScriptChanged || hasMetaChanged;
+  const visibleSaveError = hasUnsavedChanges ? saveError : null;
   const isSaveEnabled = hasUnsavedChanges && !isUpdating && !isDoctoring;
 
   // Natural placeholder text when Column D is empty
   const placeholderText = `Write or doctor the new version of the script for "${script.expression || script.ID}" here...`;
-
-  const handleCopyOriginal = async () => {
-    if (!script.script) return;
-    try {
-      await navigator.clipboard.writeText(script.script);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      onError('Failed to copy text to clipboard.');
-    }
-  };
 
   const handleDoctorScript = async () => {
     if (!script.script || !script.script.trim()) {
@@ -110,6 +103,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
 
   const handleSave = async () => {
     if (!isSaveEnabled) return;
+    setSaveError(null);
     setIsUpdating(true);
 
     try {
@@ -134,7 +128,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
       onScriptUpdated(updated);
       onSuccess(`Successfully updated script revisions and status for ${script.ID} in Google Sheets.`);
     } catch (err: any) {
-      onError(err.message || 'Failed to update Google Sheet.');
+      setSaveError('Couldn’t save to Google Sheets. Your edits are still here.');
     } finally {
       setIsUpdating(false);
     }
@@ -142,101 +136,47 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Target Expression & ID Header Label */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 record-context border rounded-2xl px-4 py-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-card text-brand-accent border border-brand-border mono-font">
-              {formatTag(script)}
-            </span>
-            {script.row_number && (
-              <span className="text-xs text-brand-muted mono-font font-medium">
-                Row #{script.row_number}
-              </span>
-            )}
-          </div>
-          <h2 key={script.ID} className="motion-appear text-lg font-bold text-brand-text mt-1.5 tracking-tight">
-            Editing <span className="text-brand-accent mono-font font-extrabold">{script.ID}</span> · <span className="text-brand-text font-medium">"{script.expression || 'No expression label'}"</span>
+      <header className="record-context flex flex-wrap items-start justify-between gap-3 rounded-xl border px-4 py-3">
+        <div className="min-w-0">
+          <h2 key={script.ID} className="motion-appear break-words text-lg font-bold tracking-tight">
+            <span className="mono-font">{script.ID}</span> <span aria-hidden="true">·</span> {script.expression || 'Untitled script'}
           </h2>
+          <p className="mt-1 text-xs text-brand-muted">{formatTag(script)}</p>
         </div>
-
-        {script.sheet_url && (
-          <a
-            href={script.sheet_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-xs text-brand-accent hover:text-brand-text bg-brand-card border border-brand-border px-3 py-1.5 rounded-xl hover:border-brand-accent transition-colors font-semibold"
-          >
-            <span>Open in Google Sheet</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        )}
-      </div>
+        <div className="flex flex-wrap items-start gap-2">
+          {script.sheet_url && (
+            <a className="workspace-action workspace-action-link workspace-action-small" href={script.sheet_url} target="_blank" rel="noopener noreferrer">
+              Open Google Sheet <ExternalLink className="size-3.5" aria-hidden="true" />
+            </a>
+          )}
+          {recordLookup}
+        </div>
+      </header>
 
       {/* Side-by-Side Dual Script Comparison */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
-        {/* Left Column: Column C (Original Script - Read Only) */}
-        <button type="button" className="reference-toggle lg:hidden order-2 w-fit px-3 py-2 text-sm font-semibold text-brand-accent" aria-expanded={showReference} aria-controls="editor-reference" onClick={() => setShowReference(!showReference)}>
-              <ChevronDown className="size-4" aria-hidden="true" />
-              {showReference ? 'Hide original script' : 'Show original script'}
-            </button>
-            <div id="editor-reference" className={`${showReference ? 'flex' : 'hidden'} lg:flex order-3 lg:order-none min-w-0 flex-col border border-brand-border rounded-xl p-4`}>
-          <div className="flex items-center justify-between pb-3 border-b border-brand-border mb-3">
-            <div className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-brand-muted" aria-hidden="true" />
-              <h3 className="font-bold text-sm text-brand-text">
-                Original script <span className="text-xs text-brand-text/75 font-normal">(read-only)</span>
-              </h3>
-            </div>
-            <button
-              onClick={handleCopyOriginal}
-              disabled={!script.script}
-              className="flex items-center gap-1.5 px-3 py-1 bg-brand-card hover:bg-brand-accent/10 border border-brand-border/60 hover:border-brand-accent/60 disabled:opacity-40 text-xs font-semibold text-brand-text rounded-lg transition-colors"
-              title="Copy original script"
-            >
-              {copied ? (
-                <>
-                  <Check className="motion-confirm w-3.5 h-3.5 text-brand-accent" />
-                  <span className="text-brand-accent">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          <div className="relative flex-1 min-h-[220px]">
-            <textarea
-              readOnly
-              value={script.script || ''}
-              placeholder="(Original script in Column C is empty)"
-              className="w-full h-full min-h-[220px] p-4 bg-brand-input border border-brand-border rounded-xl text-brand-text/90 text-sm leading-relaxed resize-y selection:bg-brand-accent/40 cursor-text"
-            />
-          </div>
-
-          <div className="mt-3 flex items-center justify-between text-xs text-brand-text/75">
-            <span>Word count: {script.script ? script.script.trim().split(/\s+/).length : 0} words</span>
-            <span>Character count: {script.script.length}</span>
-          </div>
-        </div>
-
         {/* Right Column: Column D (SCRIPT_CHANGED - Editable) */}
-        <div className="flex min-w-0 flex-col editing-panel border rounded-xl p-4">
-          <div className="flex items-center justify-between pb-3 border-b border-brand-border mb-3">
+        <div className="flex min-w-0 flex-col lg:col-start-2 lg:row-start-1 auditor-revision border rounded-xl p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brand-border mb-3">
             <div className="flex items-center gap-2">
               <Pencil className="h-4 w-4 text-brand-accent" aria-hidden="true" />
               <h3 className="font-bold text-sm text-brand-text">
-                Script revision <span className="text-xs text-brand-accent font-normal">(editable)</span>
+                Script revision
               </h3>
             </div>
-            {hasUnsavedChanges && (
-              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-brand-warning/10 text-brand-text border border-brand-warning/40">
-                Unsaved edits
-              </span>
-            )}
+            <button type="button"
+              onClick={handleDoctorScript}
+              disabled={isDoctoring || isUpdating || !script.script}
+              title="change the script with Gemini"
+              className="workspace-action"
+            >
+              {isDoctoring ? (
+                <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
+              ) : (
+                <Sparkles className="w-4 h-4" aria-hidden="true" />
+              )}
+              {isDoctoring ? 'Rewriting…' : 'Rewrite with Gemini'}
+            </button>
           </div>
 
           <div className="relative flex-1 min-h-[220px]">
@@ -247,22 +187,9 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
               onChange={(e) => setScriptChanged(e.target.value)}
               disabled={isUpdating || isDoctoring}
               placeholder={placeholderText}
-              className="w-full h-full min-h-[220px] p-4 editing-field border focus:border-brand-accent rounded-xl text-brand-text text-sm leading-relaxed resize-y focus:ring-2 focus:ring-brand-accent/40 transition-all"
+              className="w-full h-full min-h-[220px] p-4 auditor-revision-field border focus:border-brand-accent rounded-lg text-brand-text text-sm leading-relaxed resize-y focus:ring-2 focus:ring-brand-accent/40 transition-all"
             />
           </div>
-          <button
-            onClick={handleDoctorScript}
-            disabled={isDoctoring || isUpdating || !script.script}
-            title="change the script with Gemini"
-            className="workspace-action mt-2 self-start"
-          >
-            {isDoctoring ? (
-              <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
-            ) : (
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
-            )}
-            {isDoctoring ? 'Rewriting…' : 'Rewrite with Gemini'}
-          </button>
 
           <div className="mt-3 flex items-center justify-between text-xs text-brand-text/75">
             <span>Word count: {scriptChanged ? scriptChanged.trim().split(/\s+/).length : 0} words</span>
@@ -270,7 +197,8 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
           </div>
 
           {/* Under-the-box Controls: Column E, Column F and Update Button */}
-          <div className="mt-5 pt-4 border-t border-brand-border flex flex-col gap-4">
+          <div className="mt-4 flex flex-col gap-3 border-t border-brand-border pt-3">
+            <h4 className="text-xs font-semibold text-brand-muted">Production details</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Column E Checkbox: script_ready */}
               <label
@@ -325,42 +253,60 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
               </div>
             </div>
 
-            <div className="editor-actions sticky bottom-0 z-20 editing-footer py-2">
-            <p role="status" className="mb-1 flex items-center gap-1.5 text-xs text-brand-text/80">
-              {!hasUnsavedChanges && lastSavedId === script.ID && <Check className="motion-confirm h-4 w-4 text-brand-ready" aria-hidden="true" />}
-              {hasUnsavedChanges ? 'Unsaved changes' : lastSavedId === script.ID ? 'Saved to Google Sheets' : 'No unsaved changes'}
-            </p>
-            <button
-              onClick={handleSave}
-              disabled={!isSaveEnabled}
-              className={`w-full py-3.5 px-6 rounded-xl font-bold text-sm  flex items-center justify-center gap-2 transition-all duration-200 ${
-                isSaveEnabled
-                  ? 'workspace-action-primary cursor-pointer'
-                  : 'bg-brand-card/60 text-brand-text/65 cursor-not-allowed border border-brand-border'
-              }`}
-            >
-              {isUpdating ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
-                  <span>Saving changes to Google Sheets...</span>
-                </>
-              ) : isDoctoring ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-brand-text" />
-                  <span>Doctoring script with Gemini...</span>
-                </>
+            <div className="auditor-save editor-actions sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-2 border-t border-brand-border py-2">
+              {visibleSaveError ? (
+                <p role="alert" className="flex items-center gap-1.5 text-xs text-brand-error">
+                  <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                  {visibleSaveError}
+                </p>
               ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  <span>
-                    {hasUnsavedChanges
-                      ? `Save revisions to Google Sheets (${script.ID})`
-                      : 'No changes to save'}
-                  </span>
-                </>
+                <p role="status" className={`flex items-center gap-1.5 text-xs ${hasUnsavedChanges ? 'text-brand-warning' : lastSavedId === script.ID ? 'text-brand-ready' : 'text-brand-muted'}`}>
+                  {!hasUnsavedChanges && lastSavedId === script.ID && <Check className="motion-confirm size-4" aria-hidden="true" />}
+                  {isUpdating ? 'Saving to Google Sheets…' : hasUnsavedChanges ? 'Unsaved changes' : lastSavedId === script.ID ? 'Saved to Google Sheets' : 'No unsaved changes'}
+                </p>
               )}
-            </button>
+              <button
+                onClick={handleSave}
+                aria-busy={isUpdating}
+                disabled={!isSaveEnabled}
+                className="workspace-action workspace-action-primary workspace-action-large max-w-full"
+              >
+                {isUpdating ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
+                <span>{visibleSaveError ? 'Retry save' : 'Save revisions'}</span>
+              </button>
             </div>
+          </div>
+        </div>
+        {/* Left Column: Column C (Original Script - Read Only) */}
+        <button type="button" className="reference-toggle lg:hidden w-fit px-3 py-2 text-sm font-semibold text-brand-accent" aria-expanded={showReference} aria-controls="editor-reference" onClick={() => setShowReference(!showReference)}>
+          <ChevronDown className="size-4" aria-hidden="true" />
+          {showReference ? 'Hide original script' : 'Show original script'}
+        </button>
+        <div id="editor-reference" className={`${showReference ? 'flex' : 'hidden'} lg:flex lg:col-start-1 lg:row-start-1 min-w-0 flex-col rounded-xl border border-brand-border bg-brand-input p-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brand-border mb-3">
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-brand-muted" aria-hidden="true" />
+              <h3 className="font-bold text-sm text-brand-text">
+                Original script
+              </h3>
+              <span className="text-xs text-brand-muted">Read only</span>
+            </div>
+            <CopyButton text={script.script} subject="original script" onError={onError} />
+          </div>
+
+          <div className="relative flex-1 min-h-[220px]">
+            <textarea
+              aria-label="Original script"
+              readOnly
+              value={script.script || ''}
+              placeholder="(Original script in Column C is empty)"
+              className="w-full h-full min-h-[220px] p-4 bg-brand-dark border border-brand-border rounded-lg text-brand-text/90 text-sm leading-relaxed resize-y selection:bg-brand-accent/40 cursor-text"
+            />
+          </div>
+
+          <div className="mt-3 flex items-center justify-between text-xs text-brand-text/75">
+            <span>Word count: {script.script ? script.script.trim().split(/\s+/).length : 0} words</span>
+            <span>Character count: {script.script.length}</span>
           </div>
         </div>
       </div>

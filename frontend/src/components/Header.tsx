@@ -33,12 +33,12 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, currentS
         <NavigationTabs activeTab={activeTab} onTabChange={onTabChange} />
 
         {/* Current Active Sheet Link */}
-        {currentScript?.sheet_url && (
+        {activeTab !== 'script_auditor' && currentScript?.sheet_url && (
           <a
             href={currentScript.sheet_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden xl:inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-brand-accent hover:underline"
+            className="workspace-action workspace-action-link workspace-action-small workspace-action-desktop shrink-0"
           >
             <Sheet className="w-3.5 h-3.5 text-brand-accent" />
             <span>Open {formatSheetLabel(currentScript)} sheet</span>

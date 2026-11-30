@@ -5,18 +5,19 @@ interface IdSearchBarProps {
   onSearch: (id: string) => Promise<boolean>;
   isLoading: boolean;
   activeId?: string;
+  inRecordHeader?: boolean;
 }
 
-export const IdSearchBar: React.FC<IdSearchBarProps> = ({ onSearch, isLoading, activeId = '' }) => {
+export const IdSearchBar: React.FC<IdSearchBarProps> = ({ onSearch, isLoading, activeId = '', inRecordHeader = false }) => {
   const [inputVal, setInputVal] = useState(activeId);
   const [changingId, setChangingId] = useState<string | null>(null);
   const searchOpen = !activeId || changingId === activeId;
 
   if (!searchOpen && !isLoading) {
     return (
-      <div className="flex items-center justify-between gap-3 border-b border-brand-border pb-2">
-        <span className="text-sm">Script <strong className="mono-font text-brand-text">{activeId}</strong></span>
-        <button type="button" className="px-3 py-2 text-sm font-semibold text-brand-accent" onClick={() => {
+      <div className={inRecordHeader ? undefined : "flex items-center justify-between gap-3 border-b border-brand-border pb-2"}>
+        {!inRecordHeader && <span className="text-sm">Script <strong className="mono-font text-brand-text">{activeId}</strong></span>}
+        <button type="button" className="workspace-action workspace-action-link workspace-action-small" onClick={() => {
           setInputVal(activeId);
           setChangingId(activeId);
         }}>Change script</button>
@@ -36,7 +37,7 @@ export const IdSearchBar: React.FC<IdSearchBarProps> = ({ onSearch, isLoading, a
   };
 
   return (
-    <div className="border-b border-brand-border pb-4">
+    <div className={inRecordHeader ? "w-full sm:max-w-sm" : "border-b border-brand-border pb-4"}>
       <label htmlFor="script-lookup" className="mb-2 block text-sm font-semibold">Open script</label>
       <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-2">
         <div className="relative w-36">
@@ -69,7 +70,7 @@ export const IdSearchBar: React.FC<IdSearchBarProps> = ({ onSearch, isLoading, a
             'Open'
           )}
         </button>
-        {activeId && <button type="button" disabled={isLoading} onClick={() => setChangingId(null)} className="px-3 py-2 text-sm text-brand-text">Cancel</button>}
+        {activeId && <button type="button" disabled={isLoading} onClick={() => setChangingId(null)} className="workspace-action workspace-action-utility workspace-action-small">Cancel</button>}
       </form>
 
       {/* Prefix Discovery Helper */}
@@ -79,7 +80,7 @@ export const IdSearchBar: React.FC<IdSearchBarProps> = ({ onSearch, isLoading, a
           type="button"
           disabled={isLoading}
           onClick={() => handleQuickSelect('EE01')}
-          className="px-2.5 py-1 bg-brand-card hover:bg-brand-card/80 border border-brand-border hover:border-brand-accent/60 text-brand-text rounded-lg transition-colors mono-font text-xs"
+          className="workspace-action workspace-action-utility workspace-action-small mono-font"
         >
           EE01 (English expression)
         </button>
@@ -87,7 +88,7 @@ export const IdSearchBar: React.FC<IdSearchBarProps> = ({ onSearch, isLoading, a
           type="button"
           disabled={isLoading}
           onClick={() => handleQuickSelect('EG03')}
-          className="px-2.5 py-1 bg-brand-card hover:bg-brand-card/80 border border-brand-border hover:border-brand-accent/60 text-brand-text rounded-lg transition-colors mono-font text-xs"
+          className="workspace-action workspace-action-utility workspace-action-small mono-font"
         >
           EG03 (English game)
         </button>
@@ -95,7 +96,7 @@ export const IdSearchBar: React.FC<IdSearchBarProps> = ({ onSearch, isLoading, a
           type="button"
           disabled={isLoading}
           onClick={() => handleQuickSelect('FR02')}
-          className="px-2.5 py-1 bg-brand-card hover:bg-brand-card/80 border border-brand-border hover:border-brand-accent/60 text-brand-text rounded-lg transition-colors mono-font text-xs"
+          className="workspace-action workspace-action-utility workspace-action-small mono-font"
         >
           FR02 (French roleplay)
         </button>
@@ -103,7 +104,7 @@ export const IdSearchBar: React.FC<IdSearchBarProps> = ({ onSearch, isLoading, a
           type="button"
           disabled={isLoading}
           onClick={() => handleQuickSelect('SF01')}
-          className="px-2.5 py-1 bg-brand-card hover:bg-brand-card/80 border border-brand-border hover:border-brand-accent/60 text-brand-text rounded-lg transition-colors mono-font text-xs"
+          className="workspace-action workspace-action-utility workspace-action-small mono-font"
         >
           SF01 (Spanish fun facts)
         </button>

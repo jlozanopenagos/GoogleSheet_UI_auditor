@@ -525,9 +525,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
               type="button"
               aria-pressed={viewMode === 'month'}
               onClick={() => setViewMode('month')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-                viewMode === 'month' ? 'bg-brand-card text-brand-text' : 'text-brand-muted hover:text-brand-text'
-              }`}
+              className="workspace-action workspace-action-choice workspace-action-small"
             >
               Month
             </button>
@@ -535,9 +533,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
               type="button"
               aria-pressed={viewMode === 'week'}
               onClick={() => setViewMode('week')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
-                viewMode === 'week' ? 'bg-brand-card text-brand-text' : 'text-brand-muted hover:text-brand-text'
-              }`}
+              className="workspace-action workspace-action-choice workspace-action-small"
             >
               Week
             </button>
@@ -547,7 +543,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
             <button
               type="button"
               onClick={navigatePrev}
-              className="inline-grid h-11 w-11 place-items-center rounded-lg text-brand-text hover:bg-brand-surface cursor-pointer"
+              className="workspace-action workspace-action-utility workspace-action-small workspace-action-icon"
               aria-label="Previous"
               data-control-hint="Previous"
             >
@@ -556,21 +552,21 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
             <button
               type="button"
               onClick={navigateToday}
-              className="px-2.5 py-1 rounded-lg text-xs font-bold text-brand-accent hover:bg-brand-surface cursor-pointer"
+              className="workspace-action workspace-action-utility workspace-action-small"
             >
               Today
             </button>
             <button
               type="button"
               onClick={navigateNext}
-              className="inline-grid h-11 w-11 place-items-center rounded-lg text-brand-text hover:bg-brand-surface cursor-pointer"
+              className="workspace-action workspace-action-utility workspace-action-small workspace-action-icon"
               aria-label="Next"
               data-control-hint="Next"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-            <button ref={scheduleToggleRef} type="button" aria-expanded={schedulerOpen} aria-controls="launch-scheduler" onClick={() => setSchedulerOpen(!schedulerOpen)} className={schedulerOpen ? "workspace-action" : "workspace-action workspace-action-primary"}>
+            <button ref={scheduleToggleRef} type="button" aria-expanded={schedulerOpen} aria-controls="launch-scheduler" onClick={() => setSchedulerOpen(!schedulerOpen)} className={schedulerOpen ? "workspace-action" : "workspace-action workspace-action-primary workspace-action-large"}>
               {schedulerOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <CalendarPlus className="h-4 w-4" aria-hidden="true" />}
               {schedulerOpen ? 'Close scheduling form' : 'Schedule a Short'}
         </button>
@@ -584,7 +580,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                 type="button"
                 aria-pressed={selectedLanguage === id}
                 onClick={() => setSelectedLanguage(id)}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-brand-text/80 hover:bg-brand-card hover:text-brand-text aria-pressed:bg-brand-card aria-pressed:font-semibold aria-pressed:text-brand-text"
+                className="workspace-action workspace-action-choice workspace-action-small"
               >
                 {LANG_META[id] && <span aria-hidden="true" className={`h-2 w-2 rounded-full ${LANG_META[id].dotClass}`} />}
                 {label}
@@ -600,8 +596,8 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                 {isSyncingSheets ? 'Syncing…' : 'Sheet actions'}
               </summary>
               <div className="absolute right-0 z-30 mt-1 w-44 rounded-lg border border-brand-border bg-brand-surface p-1">
-                <button type="button" onClick={handleSyncFromSheets} disabled={isSyncingSheets || isLoadingEntries} className="block w-full rounded px-3 py-2 text-left hover:bg-brand-card disabled:opacity-50">Sync from Sheets</button>
-                <button type="button" onClick={loadCalendar} disabled={isLoadingEntries} className="block w-full rounded px-3 py-2 text-left hover:bg-brand-card disabled:opacity-50">Refresh</button>
+                <button type="button" onClick={handleSyncFromSheets} disabled={isSyncingSheets || isLoadingEntries} className="workspace-action workspace-action-utility workspace-action-small workspace-action-menu w-full">Sync from Sheets</button>
+                <button type="button" onClick={loadCalendar} disabled={isLoadingEntries} className="workspace-action workspace-action-utility workspace-action-small workspace-action-menu w-full">Refresh</button>
               </div>
             </details>
           </div>
@@ -677,7 +673,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
               type="button"
               onClick={() => runCheck(scriptIdInput, selectedIsoDate)}
               disabled={isChecking || isScheduling || !scriptIdInput.trim()}
-              className="flex-1 py-2.5 px-4 bg-brand-card hover:bg-brand-dark border border-brand-border hover:border-brand-accent disabled:opacity-40 rounded-xl text-xs font-bold text-brand-text flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              className="workspace-action flex-1"
             >
               {isChecking ? <Loader2 className="w-4 h-4 animate-spin text-brand-accent" /> : <ShieldCheck className="w-4 h-4 text-brand-accent" />}
               <span>Check ID</span>
@@ -686,7 +682,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
             <button
               type="submit"
               disabled={isScheduling || isChecking || !scriptIdInput.trim()}
-              className="flex-1 py-2.5 px-4 workspace-action-primary disabled:opacity-40 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              className="workspace-action workspace-action-primary workspace-action-large flex-1"
             >
               {isScheduling ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               <span>Add to Calendar</span>
@@ -980,7 +976,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                                     <span className="text-brand-text/85"> · {format?.label || item.video_type}</span>
                                   </span>
                                 </button>
-                                <button type="button" aria-label={`Unschedule ${item.id}`} onClick={() => handleUnschedule(item)} className="rounded p-1.5 text-brand-text/75 hover:text-brand-error lg:opacity-0 lg:group-hover/day:opacity-100 lg:group-focus-within/day:opacity-100">
+                                <button type="button" aria-label={`Unschedule ${item.id}`} onClick={() => handleUnschedule(item)} className="workspace-action workspace-action-danger workspace-action-small workspace-action-icon lg:opacity-0 lg:group-hover/day:opacity-100 lg:group-focus-within/day:opacity-100">
                                   <X className="h-3 w-3" />
                                 </button>
                               </li>
@@ -1050,7 +1046,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                     setSchedulerOpen(true);
                     requestAnimationFrame(() => scriptIdInputRef.current?.focus());
                   }}
-                  className="px-3 py-1.5 rounded-xl workspace-action-primary text-xs font-bold flex items-center gap-1.5 shadow cursor-pointer"
+                  className="workspace-action workspace-action-primary workspace-action-large"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Schedule ID on this day</span>
@@ -1133,7 +1129,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                                 aria-label={`Remove ${item.id} from calendar`}
                                 title={`Unschedule ${item.id}`}
                                 onClick={() => handleUnschedule(item)}
-                                className="p-1.5 rounded-lg bg-brand-error/15 hover:bg-brand-error/30 border border-brand-error/30 text-brand-error cursor-pointer"
+                                className="workspace-action workspace-action-danger workspace-action-small workspace-action-icon"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>

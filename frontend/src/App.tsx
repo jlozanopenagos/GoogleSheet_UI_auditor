@@ -18,13 +18,14 @@ export const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  const handleSearch = async (id: string) => {
+  const handleSearch = async (id: string, targetTab = activeTab) => {
     setIsLoading(true);
     setNotification(null);
 
     try {
       const record = await fetchScriptById(id);
       setCurrentScript(record);
+      if (targetTab === 'script_auditor') return true;
       const lang = record.language ? record.language.charAt(0).toUpperCase() + record.language.slice(1).toLowerCase() : '';
       const vtype = record.video_type ? record.video_type.replace('_', ' ').toLowerCase() : '';
       setNotification({
@@ -45,7 +46,7 @@ export const App: React.FC = () => {
 
   const handleSelectIdFromMatrix = async (id: string, targetTab?: ActiveTab) => {
     setActiveTab(targetTab || 'script_auditor');
-    await handleSearch(id);
+    await handleSearch(id, targetTab || 'script_auditor');
   };
 
   const handleScheduleInCalendar = (id: string) => {
@@ -56,7 +57,7 @@ export const App: React.FC = () => {
 
   const handleOpenIdFromCalendar = async (id: string, targetTab: ActiveTab) => {
     setActiveTab(targetTab);
-    await handleSearch(id);
+    await handleSearch(id, targetTab);
   };
 
   const handleScriptUpdated = (updated: ScriptRecord) => {
@@ -86,7 +87,7 @@ export const App: React.FC = () => {
       {/* Main Content Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         {/* Universal ID Search Bar: shown on Script Auditor & Description Creator tabs */}
-        {activeTab !== 'id_checklist' && activeTab !== 'launch_calendar' && (
+        {activeTab !== 'id_checklist' && activeTab !== 'launch_calendar' && (activeTab !== 'script_auditor' || !currentScript) && (
           <IdSearchBar
             onSearch={handleSearch}
             isLoading={isLoading}
@@ -106,7 +107,11 @@ export const App: React.FC = () => {
         {/* Dynamic Tab Views */}
         {activeTab === 'script_auditor' && (
           <ScriptAuditorView
+            key={currentScript?.ID}
             script={currentScript}
+            recordLookup={currentScript && (
+              <IdSearchBar onSearch={handleSearch} isLoading={isLoading} activeId={currentScript.ID} inRecordHeader />
+            )}
             onScriptUpdated={handleScriptUpdated}
             onError={handleError}
             onSuccess={handleSuccess}

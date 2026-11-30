@@ -186,11 +186,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
                   type="button"
                   aria-pressed={selectedLanguage === lang.id}
                   onClick={() => setSelectedLanguage(lang.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    selectedLanguage === lang.id
-                      ? 'workspace-action-primary'
-                      : 'text-brand-text hover:text-brand-text hover:bg-brand-surface'
-                  }`}
+                  className="workspace-action workspace-action-choice workspace-action-small"
                 >
                   <span>{lang.flag}</span>
                   <span>{lang.label}</span>
@@ -205,7 +201,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
               href={sheetUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs text-brand-accent hover:text-brand-text bg-brand-card hover:bg-brand-accent/20 border border-brand-border px-3 py-1.5 rounded-xl transition-all"
+              className="workspace-action workspace-action-link workspace-action-small"
             >
               <span>Open Google Sheet</span>
               <ExternalLink className="w-3 h-3 text-brand-accent" />
@@ -224,11 +220,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
                   type="button"
                   aria-pressed={selectedType === vtype.id}
                   onClick={() => setSelectedType(vtype.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    selectedType === vtype.id
-                      ? 'bg-brand-card text-brand-text border border-brand-accent/50 '
-                      : 'text-brand-text hover:text-brand-text hover:bg-brand-surface'
-                  }`}
+                  className="workspace-action workspace-action-choice workspace-action-small"
                 >
                   <span className="text-brand-accent font-bold mr-1">[{vtype.code}]</span>
                   <span>{vtype.label}</span>
@@ -241,7 +233,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             type="button"
             onClick={() => loadCategory(selectedLanguage, selectedType, true)}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-brand-card hover:bg-brand-surface border border-brand-border text-xs font-semibold text-brand-text rounded-xl transition-all cursor-pointer"
+            className="workspace-action"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-brand-accent' : ''}`} />
             <span>Refresh Sheet</span>
@@ -257,11 +249,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             type="button"
             aria-pressed={filterStatus === 'all'}
             onClick={() => setFilterStatus('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              filterStatus === 'all'
-                ? 'bg-brand-card text-brand-text '
-                : 'text-brand-muted hover:text-brand-text'
-            }`}
+            className="workspace-action workspace-action-choice workspace-action-small"
           >
             All IDs{!isLoading && !loadFailed && ` (${stats.total})`}
           </button>
@@ -269,11 +257,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             type="button"
             aria-pressed={filterStatus === 'violet'}
             onClick={() => setFilterStatus('violet')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-              filterStatus === 'violet'
-                ? 'bg-brand-scheduled/10 text-brand-scheduled border border-brand-scheduled/50 '
-                : 'text-brand-muted hover:text-brand-scheduled'
-            }`}
+            className="workspace-action workspace-action-choice workspace-action-small"
           >
             <Calendar className="h-3.5 w-3.5 shrink-0 text-brand-scheduled" aria-hidden="true" />
             <span>Launched{!isLoading && !loadFailed && ` (${stats.violetCount})`}</span>
@@ -282,11 +266,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             type="button"
             aria-pressed={filterStatus === 'green'}
             onClick={() => setFilterStatus('green')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-              filterStatus === 'green'
-                ? 'bg-brand-ready/10 text-brand-ready border border-brand-ready/40 '
-                : 'text-brand-muted hover:text-brand-ready'
-            }`}
+            className="workspace-action workspace-action-choice workspace-action-small"
           >
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand-ready" aria-hidden="true" />
             <span>Ready{!isLoading && !loadFailed && ` (${stats.greenCount})`}</span>
@@ -295,11 +275,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             type="button"
             aria-pressed={filterStatus === 'yellow'}
             onClick={() => setFilterStatus('yellow')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-              filterStatus === 'yellow'
-                ? 'bg-brand-warning/10 text-brand-warning border border-brand-warning/40 '
-                : 'text-brand-muted hover:text-brand-warning'
-            }`}
+            className="workspace-action workspace-action-choice workspace-action-small"
           >
             <FileText className="h-3.5 w-3.5 shrink-0 text-brand-warning" aria-hidden="true" />
             <span>Script only{!isLoading && !loadFailed && ` (${stats.yellowCount})`}</span>
@@ -308,11 +284,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             type="button"
             aria-pressed={filterStatus === 'grey'}
             onClick={() => setFilterStatus('grey')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-              filterStatus === 'grey'
-                ? 'bg-brand-card text-brand-text border border-brand-border '
-                : 'text-brand-muted hover:text-brand-text'
-            }`}
+            className="workspace-action workspace-action-choice workspace-action-small"
           >
             <Circle className="h-3.5 w-3.5 shrink-0 text-brand-missing" aria-hidden="true" />
             <span>No script{!isLoading && !loadFailed && ` (${stats.greyCount})`}</span>
@@ -399,7 +371,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
               <button
                 type="button"
                 onClick={() => onScheduleInCalendar(activeItem.id)}
-                className="flex items-center gap-1.5 px-3.5 py-2 workspace-action-primary rounded-xl text-xs font-bold transition-all cursor-pointer"
+                className="workspace-action workspace-action-primary workspace-action-large"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{activeItem.status === 'violet' ? 'View / Move in Calendar' : 'Schedule in Calendar'}</span>
@@ -409,7 +381,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectId(activeItem.id, 'script_auditor')}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-brand-surface hover:bg-brand-dark border border-brand-border hover:border-brand-accent text-xs font-semibold text-brand-text rounded-xl transition-all cursor-pointer"
+              className="workspace-action"
             >
               <FileEdit className="w-3.5 h-3.5 text-brand-accent" />
               <span>Open in Script Auditor</span>
@@ -418,11 +390,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             <button
               type="button"
               onClick={() => onSelectId(activeItem.id, 'description_creation')}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeItem.status === 'yellow'
-                  ? 'bg-brand-warning text-brand-on-accent hover:bg-brand-warning/85'
-                  : 'bg-brand-surface hover:bg-brand-dark border border-brand-border text-brand-text'
-              }`}
+              className="workspace-action"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Open in Title &amp; Description</span>

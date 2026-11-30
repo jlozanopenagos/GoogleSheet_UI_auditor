@@ -27,6 +27,8 @@
   --palette-upload-panel: 35 48 45;
   --palette-action: 184 198 214;
   --palette-action-hover: 208 219 231;
+  --palette-action-secondary: 53 75 98;
+  --palette-action-outline: 112 142 174;
 }
 
 body {
@@ -249,34 +251,152 @@ code, pre, textarea.mono-font, .mono-font {
 }
 
 .workspace-action {
+  --action-height: 2.5rem;
+  --action-padding: 0.875rem;
+  --action-bg: rgb(var(--palette-action-secondary));
+  --action-hover: color-mix(in srgb, rgb(var(--palette-action-secondary)), rgb(var(--palette-action-outline)) 25%);
+  --action-border: rgb(var(--palette-action-outline));
+  --action-ink: rgb(var(--palette-text));
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.5rem;
-  padding: 0.5rem 0.875rem;
-  border: 1px solid rgb(var(--palette-border));
+  min-height: var(--action-height);
+  padding: 0.25rem var(--action-padding);
+  border: 1px solid var(--action-border);
   border-radius: 6px;
-  color: rgb(var(--palette-text));
+  color: var(--action-ink);
+  background-color: var(--action-bg);
   font-size: 0.875rem;
   font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
 }
 
-.workspace-action:hover:enabled {
-  background-color: rgb(var(--palette-card));
+.workspace-action:hover:not(:disabled) {
+  background-color: var(--action-hover);
 }
 
 .workspace-action-primary {
-  border-color: transparent;
-  background-color: rgb(var(--palette-action));
-  color: rgb(var(--palette-on-accent));
+  --action-border: transparent;
+  --action-bg: rgb(var(--palette-action));
+  --action-hover: rgb(var(--palette-action-hover));
+  --action-ink: rgb(var(--palette-on-accent));
 }
 
-.workspace-action-primary:hover:enabled {
-  background-color: rgb(var(--palette-action-hover));
+.workspace-action-small {
+  --action-height: 2rem;
+  --action-padding: 0.625rem;
+  font-size: 0.75rem;
+}
+
+.workspace-action-large,
+.workspace-action-icon {
+  --action-height: 2.75rem;
+}
+
+.workspace-action-icon {
+  min-width: var(--action-height);
+  padding-inline: 0;
+}
+
+.workspace-action-menu {
+  justify-content: flex-start;
+}
+
+.workspace-action > svg {
+  flex-shrink: 0;
+}
+
+.workspace-action-utility {
+  --action-bg: rgb(var(--palette-card));
+  --action-hover: rgb(var(--palette-muted) / 16%);
+  --action-border: rgb(var(--palette-action-outline));
+}
+
+.workspace-action-copy {
+  --action-bg: color-mix(in srgb, rgb(var(--palette-action-secondary)) 55%, rgb(var(--palette-card)));
+  flex-shrink: 0;
+}
+
+.workspace-action-copy[data-copied="true"] {
+  --action-ink: rgb(var(--palette-ready));
+  --action-border: rgb(var(--palette-ready) / 65%);
+}
+
+.workspace-copy-label {
+  display: grid;
+}
+
+.workspace-copy-label > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.workspace-action-link {
+  --action-bg: transparent;
+  --action-hover: transparent;
+  --action-border: transparent;
+  --action-ink: rgb(var(--palette-accent));
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.workspace-action-link:is(:hover, :focus-visible) {
+  color: rgb(var(--palette-text));
+}
+
+.workspace-action-choice {
+  --action-bg: transparent;
+  --action-hover: rgb(var(--palette-card));
+  --action-border: transparent;
+  --action-ink: rgb(var(--palette-muted));
+}
+
+.workspace-action-choice[aria-pressed="true"] {
+  --action-border: rgb(var(--palette-action-outline));
+  --action-bg: rgb(var(--palette-action-secondary));
+  --action-ink: rgb(var(--palette-text));
+}
+
+.workspace-action-danger {
+  --action-bg: rgb(var(--palette-error) / 8%);
+  --action-ink: rgb(var(--palette-error));
+  --action-border: rgb(var(--palette-error) / 32%);
+  --action-hover: rgb(var(--palette-error) / 12%);
+}
+
+.workspace-action-desktop {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .workspace-action-desktop { display: inline-flex; }
+}
+
+@media (pointer: coarse) {
+  .workspace-action { min-height: 2.75rem; }
 }
 
 .workspace-action:disabled {
-  opacity: 0.55;
+  --action-border: rgb(var(--palette-muted) / 27%);
+  --action-bg: rgb(var(--palette-card) / 60%);
+  --action-ink: rgb(var(--palette-muted));
   cursor: not-allowed;
+}
+.auditor-revision,
+.auditor-save {
+  background-color: #252f3a;
+}
+
+.auditor-revision {
+  border-color: #3f5162;
+}
+
+.auditor-revision-field {
+  background-color: #1d2731;
+  border-color: #52677a;
 }
