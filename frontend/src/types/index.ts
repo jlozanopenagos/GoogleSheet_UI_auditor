@@ -81,7 +81,13 @@ export interface ApiResponse<T = any> {
   error?: string;
 }
 
-export type ActiveTab = 'script_auditor' | 'description_creation' | 'id_checklist' | 'launch_calendar' | 'youtube_upload';
+export type ActiveTab =
+  | 'script_auditor'
+  | 'description_creation'
+  | 'id_checklist'
+  | 'launch_calendar'
+  | 'youtube_upload'
+  | 'social_media';
 
 export type MatrixStatus = 'violet' | 'green' | 'yellow' | 'grey';
 
@@ -303,5 +309,103 @@ export interface YouTubeUploadJob {
   thumbnail_applied: boolean;
   thumbnail_warning: string;
   error: string;
+}
+
+export type SocialMediaLanguageVariant =
+  | 'english'
+  | 'french'
+  | 'spanish_spain'
+  | 'spanish_latam'
+  | 'italian';
+
+export type SocialMediaCategory = 'expression' | 'game' | 'roleplay' | 'fun_fact';
+
+export interface SocialDialogueTurn {
+  speaker: string;
+  line: string;
+}
+
+export interface SocialMediaTemplateSlot {
+  language_variant: SocialMediaLanguageVariant;
+  language_label: string;
+  category: SocialMediaCategory;
+  surface_color: string;
+  exists: boolean;
+  filename: string;
+  width: number;
+  height: number;
+}
+
+export interface SocialMediaTemplateMatrixData {
+  ready_count: number;
+  total_count: number;
+  language_variants: SocialMediaLanguageVariant[];
+  categories: SocialMediaCategory[];
+  category_surface_colors: Record<SocialMediaCategory, string>;
+  canvas: number[];
+  slots: SocialMediaTemplateSlot[];
+}
+
+export interface SocialMediaContentPayload {
+  language_variant: SocialMediaLanguageVariant;
+  category: SocialMediaCategory;
+  heading?: string;
+  expression?: string;
+  explanation?: string;
+  example?: string;
+  question?: string;
+  options?: string[];
+  correct_answer?: string;
+  dialogue?: SocialDialogueTurn[];
+  prompt_gap?: string;
+  fact?: string;
+  additional_context?: string;
+  engagement_question?: string;
+  show_guides?: boolean;
+  use_placeholder_if_missing?: boolean;
+  script_id?: string;
+}
+
+export interface SocialMediaLayoutReport {
+  width: number;
+  height: number;
+  language_variant: SocialMediaLanguageVariant;
+  category: SocialMediaCategory;
+  surface_color: string;
+  used_placeholder: boolean;
+  template_exists: boolean;
+  text_region_px: number[];
+  content_height_px: number;
+  max_height_px: number;
+  utilization_pct: number;
+  font_sizes_px: { role: string; size_px: number }[];
+}
+
+export interface SocialMediaPreviewResult {
+  image_base64: string;
+  layout_report: SocialMediaLayoutReport;
+  used_placeholder: boolean;
+  template_exists: boolean;
+}
+
+export interface SocialMediaDraftResult extends SocialMediaContentPayload {
+  model_used?: string;
+}
+
+export interface SocialMediaAssetRecord {
+  asset_id: string;
+  language_variant: SocialMediaLanguageVariant;
+  category: SocialMediaCategory;
+  surface_color: string;
+  filename: string;
+  relative_path: string;
+  image_url: string;
+  download_url: string;
+  script_id: string;
+  correct_answer: string;
+  content: SocialMediaContentPayload;
+  layout_report: SocialMediaLayoutReport;
+  created_at: string;
+  status: string;
 }
 

@@ -275,6 +275,10 @@ code, pre, textarea.mono-font, .mono-font {
   --section-color: var(--palette-ready);
 }
 
+[data-section="social_media"] {
+  --section-color: var(--palette-rose-ink);
+}
+
 .record-context {
   background-color: rgb(var(--palette-surface));
   border-color: rgb(var(--palette-border));

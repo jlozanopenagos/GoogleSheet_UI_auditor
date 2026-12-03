@@ -19,6 +19,13 @@ import {
   YouTubePreflightData,
   YouTubeUploadPayload,
   YouTubeUploadJob,
+  SocialMediaLanguageVariant,
+  SocialMediaCategory,
+  SocialMediaTemplateMatrixData,
+  SocialMediaContentPayload,
+  SocialMediaPreviewResult,
+  SocialMediaDraftResult,
+  SocialMediaAssetRecord,
   ApiResponse,
 } from '../types';
 
@@ -330,4 +337,105 @@ export async function retryYouTubeThumbnail(payload: {
     throw new Error(json.detail || json.message || json.error || 'Failed to apply custom thumbnail.');
   }
   return json.data;
+}
+
+export async function fetchSocialMediaTemplatesStatus(): Promise<SocialMediaTemplateMatrixData> {
+  const resp = await fetch(`${API_BASE}/social-media/templates/status`);
+  const json: ApiResponse<SocialMediaTemplateMatrixData> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || 'Failed to load social media template status.');
+  }
+  return json.data;
+}
+
+export async function uploadSocialMediaTemplate(
+  languageVariant: SocialMediaLanguageVariant,
+  category: SocialMediaCategory,
+  file: File
+): Promise<{ filename: string; width: number; height: number; exists: boolean }> {
+  const form = new FormData();
+  form.append('file', file);
+  const resp = await fetch(
+    `${API_BASE}/social-media/templates/${encodeURIComponent(languageVariant)}/${encodeURIComponent(category)}`,
+    { method: 'POST', body: form }
+  );
+  const json: ApiResponse & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || 'Failed uploading master template.');
+  }
+  return json.data;
+}
+
+export async function generateSocialMediaContent(payload: {
+  language_variant: SocialMediaLanguageVariant;
+  category: SocialMediaCategory;
+  topic?: string;
+  script_id?: string;
+}): Promise<SocialMediaDraftResult> {
+  const resp = await fetch(`${API_BASE}/social-media/generate-content`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json: ApiResponse<SocialMediaDraftResult> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || 'Failed drafting social media content.');
+  }
+  return json.data;
+}
+
+export async function previewSocialMediaImage(
+  payload: SocialMediaContentPayload
+): Promise<SocialMediaPreviewResult> {
+  const resp = await fetch(`${API_BASE}/social-media/preview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json: ApiResponse<SocialMediaPreviewResult> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || 'Failed rendering preview image.');
+  }
+  return json.data;
+}
+
+export async function renderSocialMediaImage(
+  payload: SocialMediaContentPayload
+): Promise<SocialMediaAssetRecord> {
+  const resp = await fetch(`${API_BASE}/social-media/render`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json: ApiResponse<SocialMediaAssetRecord> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || 'Failed rendering final social media image.');
+  }
+  return json.data;
+}
+
+export async function fetchSocialMediaAssets(params?: {
+  language_variant?: SocialMediaLanguageVariant;
+  category?: SocialMediaCategory;
+}): Promise<{ assets: SocialMediaAssetRecord[] }> {
+  const qs = new URLSearchParams();
+  if (params?.language_variant) qs.set('language_variant', params.language_variant);
+  if (params?.category) qs.set('category', params.category);
+  const queryStr = qs.toString();
+  const resp = await fetch(`${API_BASE}/social-media/assets${queryStr ? `?${queryStr}` : ''}`);
+  const json: ApiResponse<{ assets: SocialMediaAssetRecord[] }> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || 'Failed loading saved social media images.');
+  }
+  return json.data;
+}
+
+export async function deleteSocialMediaAsset(assetId: string): Promise<void> {
+  const resp = await fetch(`${API_BASE}/social-media/assets/${encodeURIComponent(assetId)}`, {
+    method: 'DELETE',
+  });
+  const json: ApiResponse & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success) {
+    throw new Error(json.detail || json.message || json.error || 'Failed deleting social media image.');
+  }
 }

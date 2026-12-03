@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, ChevronDown, FilePenLine, ListChecks, Text, Upload, type LucideIcon } from 'lucide-react';
+import { Calendar, ChevronDown, FilePenLine, ImagePlus, ListChecks, Text, Upload, type LucideIcon } from 'lucide-react';
 import { ActiveTab } from '../types';
 
 export interface NavTabItem {
@@ -33,6 +33,11 @@ const TABS: NavTabItem[] = [
     id: 'youtube_upload',
     label: 'YouTube upload',
     icon: Upload,
+  },
+  {
+    id: 'social_media',
+    label: 'Social media',
+    icon: ImagePlus,
   },
 ];
 

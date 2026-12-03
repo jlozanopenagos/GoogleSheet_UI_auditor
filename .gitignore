@@ -52,4 +52,9 @@ backend/credentials/*.json
 backend/data/youtube_tokens/
 backend/data/youtube_uploads.json
 
+# Social Media Studio Generated Outputs & Asset Metadata
+backend/data/social_media_outputs/
+backend/data/social_media_assets.json
+backend/input_images/
+
 

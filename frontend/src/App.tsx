@@ -7,6 +7,7 @@ import { DescriptionCreationView } from './views/DescriptionCreationView';
 import { IdChecklistView } from './views/IdChecklistView';
 import { LaunchCalendarView } from './views/LaunchCalendarView';
 import { YouTubeUploadView } from './views/YouTubeUploadView';
+import { SocialMediaView } from './views/SocialMediaView';
 import { ActiveTab, ScriptRecord } from './types';
 import { fetchScriptById } from './services/api';
 
@@ -115,7 +116,7 @@ export const App: React.FC = () => {
       {/* Main Content Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         {/* Universal ID Search Bar: shown on Script Auditor & Description Creator tabs */}
-        {activeTab !== 'id_checklist' && activeTab !== 'launch_calendar' && (!currentScript || (activeTab !== 'script_auditor' && activeTab !== 'description_creation')) && (
+        {activeTab !== 'id_checklist' && activeTab !== 'launch_calendar' && activeTab !== 'social_media' && (!currentScript || (activeTab !== 'script_auditor' && activeTab !== 'description_creation')) && (
           <IdSearchBar
             onSearch={handleSearch}
             isLoading={isLoading}
@@ -199,6 +200,14 @@ export const App: React.FC = () => {
             onEditMetadata={(field) => {
               if (changeTab('description_creation')) setMetadataTarget(field);
             }}
+            onError={handleError}
+            onSuccess={handleSuccess}
+          />
+        )}
+
+        {activeTab === 'social_media' && (
+          <SocialMediaView
+            script={currentScript}
             onError={handleError}
             onSuccess={handleSuccess}
           />

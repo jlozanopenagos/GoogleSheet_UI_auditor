@@ -190,6 +190,50 @@ class YouTubeRetryThumbnailRequest(BaseModel):
     thumbnail_file_id: str = Field(..., description="Google Drive thumbnail file ID")
 
 
+class SocialDialogueTurn(BaseModel):
+    speaker: str = Field(..., min_length=1, max_length=24, description="Dialogue speaker label e.g. A, B, Waiter")
+    line: str = Field(..., min_length=1, max_length=400, description="Dialogue line in target language")
+
+
+class SocialMediaContentPayload(BaseModel):
+    language_variant: str = Field(
+        ...,
+        description="english | french | spanish_spain | spanish_latam | italian",
+    )
+    category: str = Field(
+        ...,
+        description="expression | game | roleplay | fun_fact",
+    )
+    heading: str = ""
+    expression: str = ""
+    explanation: str = ""
+    example: str = ""
+    question: str = ""
+    options: List[str] = Field(default_factory=list)
+    correct_answer: str = ""
+    dialogue: List[SocialDialogueTurn] = Field(default_factory=list)
+    prompt_gap: str = ""
+    fact: str = ""
+    additional_context: str = ""
+    engagement_question: str = ""
+    show_guides: bool = False
+    use_placeholder_if_missing: bool = False
+    script_id: Optional[str] = ""
+
+
+class SocialMediaGenerateContentRequest(BaseModel):
+    language_variant: str = Field(
+        ...,
+        description="english | french | spanish_spain | spanish_latam | italian",
+    )
+    category: str = Field(
+        ...,
+        description="expression | game | roleplay | fun_fact",
+    )
+    topic: str = ""
+    script_id: str = ""
+
+
 class ApiResponse(BaseModel):
     success: bool
     message: str = ""

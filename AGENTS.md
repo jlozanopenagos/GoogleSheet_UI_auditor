@@ -139,6 +139,12 @@ When the user submits an ID into the search bar:
 - Locates `<ID>.mp4` and thumbnail PNGs in `_videos terminados/<lang>/<type>/<ID>/`; requires explicit selection between **LatAm** and **Spain** thumbnails when multiple variants exist.
 - Schedules using `privacyStatus = "private"` + `publishAt` in UTC ISO 8601 (converted from user-entered **America/Bogota, UTC-05:00** hour), waits for `processingStatus == "succeeded"` before calling `thumbnails.set`, and records upload history in `backend/data/youtube_uploads.json`.
 
+### Tab 6: "Social media" (Standalone 4:5 Instagram & Facebook Image Studio)
+- Completely standalone Python + Pillow 4:5 (`1080 × 1350` PNG) educational post generator for Instagram & Facebook (zero shared logic or assets with `shorts_automation` or Tab 5 YouTube workflows).
+- **20-Template Matrix**: 5 language variants (`english`, `french`, `spanish_spain`, `spanish_latam`, `italian`) × 4 categories (`expression`, `game`, `roleplay`, `fun_fact`) in `backend/assets/social_media_templates/<variant>/<category>.png` + configurable `layout_config.json`. Missing slots are never silently substituted.
+- **Category-Locked Surfaces & Layouts**: `expression` (`#124D39`), `game` (`#082D83` — hides `correct_answer` in metadata only), `roleplay` (`#650D2C`), and `fun_fact` (`#371059`). Enforces mobile-readable minimum font scaling, safe-zone boundaries, and zero promotional branding/watermarks.
+- Includes optional Gemini target-language post drafting, UI template PNG upload, and structured local export storage under `backend/data/social_media_outputs/<language_variant>/<category>/` tracked in `backend/data/social_media_assets.json`.
+
 ---
 
 ## 6. Gemini SEO Description Engine Rules

@@ -1,0 +1,66 @@
+{
+  "version": "1.0",
+  "canvas": [1080, 1350],
+  "palette": {
+    "heading": "#FFEE8C",
+    "primary": "#FAFAF5",
+    "supporting": "#E2E8F0",
+    "engagement": "#FFEE8C",
+    "divider": "#FFEE8C",
+    "option_bg": "rgba(255, 255, 255, 0.13)",
+    "option_border": "rgba(255, 238, 140, 0.50)",
+    "speaker_bg": "rgba(255, 238, 140, 0.20)"
+  },
+  "typography": {
+    "heading": { "max_px": 56, "min_px": 30, "line_spacing": 1.18 },
+    "primary": { "max_px": 38, "min_px": 22, "line_spacing": 1.24 },
+    "supporting": { "max_px": 32, "min_px": 20, "line_spacing": 1.24 },
+    "option": { "max_px": 34, "min_px": 21, "line_spacing": 1.20 },
+    "engagement": { "max_px": 34, "min_px": 21, "line_spacing": 1.22 },
+    "block_gap": 20
+  },
+  "categories": {
+    "expression": {
+      "label": "EXPRESSION",
+      "surface_color": "#124D39",
+      "text_region": { "x": 0.115, "y": 0.168, "width": 0.77, "height": 0.43 },
+      "padding": { "x": 0.03, "y": 0.024 },
+      "exclusion_zones": [
+        { "name": "language_badge", "x": 0.52, "y": 0.0, "width": 0.48, "height": 0.13 },
+        { "name": "mascot", "x": 0.56, "y": 0.605, "width": 0.44, "height": 0.395 }
+      ]
+    },
+    "game": {
+      "label": "GAME",
+      "surface_color": "#082D83",
+      "text_region": { "x": 0.115, "y": 0.165, "width": 0.77, "height": 0.375 },
+      "padding": { "x": 0.03, "y": 0.02 },
+      "exclusion_zones": [
+        { "name": "language_badge", "x": 0.52, "y": 0.0, "width": 0.48, "height": 0.13 },
+        { "name": "mascot", "x": 0.56, "y": 0.585, "width": 0.44, "height": 0.415 },
+        { "name": "quiz_prop", "x": 0.0, "y": 0.585, "width": 0.35, "height": 0.415 }
+      ]
+    },
+    "roleplay": {
+      "label": "ROLEPLAY",
+      "surface_color": "#650D2C",
+      "text_region": { "x": 0.115, "y": 0.17, "width": 0.77, "height": 0.42 },
+      "padding": { "x": 0.03, "y": 0.022 },
+      "exclusion_zones": [
+        { "name": "language_badge", "x": 0.52, "y": 0.0, "width": 0.48, "height": 0.13 },
+        { "name": "mascot", "x": 0.53, "y": 0.595, "width": 0.47, "height": 0.405 }
+      ]
+    },
+    "fun_fact": {
+      "label": "FUN_FACT",
+      "surface_color": "#371059",
+      "text_region": { "x": 0.115, "y": 0.17, "width": 0.77, "height": 0.42 },
+      "padding": { "x": 0.03, "y": 0.022 },
+      "exclusion_zones": [
+        { "name": "language_badge", "x": 0.52, "y": 0.0, "width": 0.48, "height": 0.13 },
+        { "name": "mascot", "x": 0.55, "y": 0.595, "width": 0.45, "height": 0.405 }
+      ]
+    }
+  },
+  "overrides": {}
+}
