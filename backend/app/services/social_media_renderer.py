@@ -34,6 +34,32 @@ DEFAULT_ASSETS_METADATA_PATH = (
     Path(__file__).resolve().parent.parent.parent / "data" / "social_media_assets.json"
 )
 
+_EMOJI_BASE_CHAR = r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2300-\u23FF\u2B00-\u2BFF]"
+EMOJI_RUN_REGEX = re.compile(
+    rf"(?:{_EMOJI_BASE_CHAR}[\uFE0F\U0001F3FB-\U0001F3FF]?"
+    rf"(?:\u200D{_EMOJI_BASE_CHAR}[\uFE0F\U0001F3FB-\U0001F3FF]?)*)+"
+)
+
+
+def _split_text_and_emoji_runs(text: str) -> List[Tuple[str, bool]]:
+    """Splits text into ordered `(segment, is_emoji)` runs, stripping `\uFE0F` inside emoji runs."""
+    if not text:
+        return []
+    runs: List[Tuple[str, bool]] = []
+    pos = 0
+    for match in EMOJI_RUN_REGEX.finditer(text):
+        start, end = match.span()
+        if start > pos:
+            runs.append((text[pos:start], False))
+        # Strip VS16 (\uFE0F) so Pillow does not draw a blank advance gap after icons like ➡️
+        clean_emoji = match.group(0).replace("\uFE0F", "")
+        if clean_emoji:
+            runs.append((clean_emoji, True))
+        pos = end
+    if pos < len(text):
+        runs.append((text[pos:], False))
+    return runs
+
 
 class SocialMediaRenderError(ValueError):
     """Raised when template, content, or image inputs are invalid for rendering."""
@@ -155,14 +181,95 @@ class SocialMediaRenderer:
         except TypeError:
             return ImageFont.load_default()
 
+    def _resolve_emoji_font_path(self) -> Optional[Path]:
+        if self.fonts_dir.is_dir():
+            for match in sorted(self.fonts_dir.glob("*Emoji*.ttf")):
+                return match
+        for cand in (
+            Path("C:/Windows/Fonts/seguiemj.ttf"),
+            Path("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"),
+            Path("/System/Library/Fonts/Apple Color Emoji.ttc"),
+        ):
+            if cand.is_file():
+                return cand
+        return None
+
+    def _load_emoji_font(self, size: int) -> Optional[ImageFont.FreeTypeFont]:
+        path = self._resolve_emoji_font_path()
+        if path is None:
+            return None
+        try:
+            return ImageFont.truetype(str(path), size=max(10, int(size)))
+        except Exception as exc:
+            logger.warning("Failed loading emoji font '%s': %s", path, exc)
+            return None
+
     @staticmethod
-    def _measure_text_width(font: Any, text: str) -> int:
+    def _segment_advance(font: Any, segment: str) -> float:
+        if not segment:
+            return 0.0
+        if hasattr(font, "getlength"):
+            return float(font.getlength(segment))
+        bbox = font.getbbox(segment)
+        return float(max(0, bbox[2] - bbox[0]))
+
+    def _measure_text_width(self, font: Any, text: str, font_size: int = 32) -> int:
         if not text:
             return 0
-        bbox = font.getbbox(text)
-        return max(0, int(bbox[2] - bbox[0]))
+        runs = _split_text_and_emoji_runs(text)
+        if not any(is_emj for _, is_emj in runs):
+            return max(0, int(round(self._segment_advance(font, text))))
+        emoji_font = self._load_emoji_font(font_size)
+        if emoji_font is None:
+            return max(0, int(round(self._segment_advance(font, text))))
 
-    def _wrap_text(self, font: Any, text: str, max_width: int) -> List[str]:
+        total = 0.0
+        for seg, is_emj in runs:
+            if is_emj:
+                total += self._segment_advance(emoji_font, seg) + 2.0
+            else:
+                total += self._segment_advance(font, seg)
+        return max(0, int(round(total)))
+
+    def _draw_mixed_text(
+        self,
+        draw: ImageDraw.ImageDraw,
+        pos: Tuple[int, int],
+        text: str,
+        font: Any,
+        font_size: int,
+        fill: Tuple[int, int, int, int],
+        shadow: bool = False,
+    ) -> None:
+        x, y = float(pos[0]), float(pos[1])
+        runs = _split_text_and_emoji_runs(text)
+        if not any(is_emj for _, is_emj in runs):
+            if shadow:
+                draw.text((int(round(x)) + 2, int(round(y)) + 2), text, font=font, fill=(0, 0, 0, 125))
+            draw.text((int(round(x)), int(round(y))), text, font=font, fill=fill)
+            return
+
+        emoji_font = self._load_emoji_font(font_size)
+        emoji_y = int(round(y + font_size * 0.08))
+        for seg, is_emj in runs:
+            if is_emj and emoji_font is not None:
+                try:
+                    draw.text(
+                        (int(round(x)), emoji_y),
+                        seg,
+                        font=emoji_font,
+                        embedded_color=True,
+                    )
+                except TypeError:
+                    draw.text((int(round(x)), emoji_y), seg, font=emoji_font, fill=fill)
+                x += self._segment_advance(emoji_font, seg) + 2.0
+            else:
+                if shadow:
+                    draw.text((int(round(x)) + 2, int(round(y)) + 2), seg, font=font, fill=(0, 0, 0, 125))
+                draw.text((int(round(x)), int(round(y))), seg, font=font, fill=fill)
+                x += self._segment_advance(font, seg)
+
+    def _wrap_text(self, font: Any, text: str, max_width: int, font_size: int = 32) -> List[str]:
         lines: List[str] = []
         paragraphs = [p.strip() for p in re.split(r"\r?\n", text.strip()) if p.strip()]
         if not paragraphs:
@@ -173,7 +280,7 @@ class SocialMediaRenderer:
             current = ""
             for word in words:
                 candidate = word if not current else f"{current} {word}"
-                if self._measure_text_width(font, candidate) <= max_width:
+                if self._measure_text_width(font, candidate, font_size=font_size) <= max_width:
                     current = candidate
                     continue
 
@@ -181,13 +288,13 @@ class SocialMediaRenderer:
                     lines.append(current)
                     current = ""
 
-                if self._measure_text_width(font, word) <= max_width:
+                if self._measure_text_width(font, word, font_size=font_size) <= max_width:
                     current = word
                 else:
                     # Break very long unhyphenated token cleanly without dropping characters
                     chunk = ""
                     for ch in word:
-                        if self._measure_text_width(font, chunk + ch) <= max_width:
+                        if self._measure_text_width(font, chunk + ch, font_size=font_size) <= max_width:
                             chunk += ch
                         else:
                             if chunk:
@@ -365,7 +472,7 @@ class SocialMediaRenderer:
                 pad_x = 18
                 pad_y = 10
                 text_w = max(80, inner_width - (pad_x * 2) - badge_w - 14)
-                wrapped = self._wrap_text(font, blk.text, text_w)
+                wrapped = self._wrap_text(font, blk.text, text_w, font_size=font_px)
                 block_h = max(badge_w + 8, (len(wrapped) * line_h) + (pad_y * 2))
                 mb = _MeasuredBlock(
                     block=blk,
@@ -379,10 +486,10 @@ class SocialMediaRenderer:
             elif blk.kind == "dialogue":
                 speaker_font = self._load_font(font_px, bold=True)
                 speaker_label = f"{blk.prefix}:"
-                speaker_w = self._measure_text_width(speaker_font, speaker_label) + 16
+                speaker_w = self._measure_text_width(speaker_font, speaker_label, font_size=font_px) + 16
                 text_w = max(80, inner_width - speaker_w - 14)
                 body_font = self._load_font(font_px, bold=False)
-                wrapped = self._wrap_text(body_font, blk.text, text_w)
+                wrapped = self._wrap_text(body_font, blk.text, text_w, font_size=font_px)
                 block_h = max(line_h, len(wrapped) * line_h)
                 mb = _MeasuredBlock(
                     block=blk,
@@ -394,7 +501,7 @@ class SocialMediaRenderer:
                     prefix_lines=[speaker_label],
                 )
             else:
-                wrapped = self._wrap_text(font, blk.text, inner_width)
+                wrapped = self._wrap_text(font, blk.text, inner_width, font_size=font_px)
                 block_h = max(line_h, len(wrapped) * line_h)
                 mb = _MeasuredBlock(
                     block=blk,
@@ -608,7 +715,7 @@ class SocialMediaRenderer:
                     fill=heading_color,
                 )
                 label_text = mb.prefix_lines[0]
-                lbl_w = self._measure_text_width(font, label_text)
+                lbl_w = self._measure_text_width(font, label_text, font_size=mb.font_size)
                 lbl_x = badge_x + (badge_sz - lbl_w) // 2
                 lbl_y = badge_y + max(0, (badge_sz - mb.font_size) // 2 - 2)
                 draw.text((lbl_x, lbl_y), label_text, font=font, fill=(15, 23, 42, 255))
@@ -617,10 +724,12 @@ class SocialMediaRenderer:
                 text_start_y = cur_y + max(6, (mb.height - (len(mb.lines) * mb.line_height)) // 2)
                 opt_font = self._load_font(mb.font_size, bold=False)
                 for li, line in enumerate(mb.lines):
-                    draw.text(
+                    self._draw_mixed_text(
+                        draw,
                         (text_x, text_start_y + li * mb.line_height),
                         line,
                         font=opt_font,
+                        font_size=mb.font_size,
                         fill=primary_color,
                     )
                 rendered_boxes.append(card_box)
@@ -629,25 +738,29 @@ class SocialMediaRenderer:
                 speaker_font = self._load_font(mb.font_size, bold=True)
                 body_font = self._load_font(mb.font_size, bold=False)
                 speaker_label = mb.prefix_lines[0]
-                sp_w = self._measure_text_width(speaker_font, speaker_label) + 16
+                sp_w = self._measure_text_width(speaker_font, speaker_label, font_size=mb.font_size) + 16
                 pill_h = mb.line_height
                 draw.rounded_rectangle(
                     [inner_x, cur_y, inner_x + sp_w, cur_y + pill_h - 2],
                     radius=8,
                     fill=speaker_bg,
                 )
-                draw.text(
+                self._draw_mixed_text(
+                    draw,
                     (inner_x + 8, cur_y),
                     speaker_label,
                     font=speaker_font,
+                    font_size=mb.font_size,
                     fill=heading_color,
                 )
                 text_x = inner_x + sp_w + 10
                 for li, line in enumerate(mb.lines):
-                    draw.text(
+                    self._draw_mixed_text(
+                        draw,
                         (text_x, cur_y + li * mb.line_height),
                         line,
                         font=body_font,
+                        font_size=mb.font_size,
                         fill=primary_color,
                     )
                 rendered_boxes.append((inner_x, cur_y, inner_x + inner_w, cur_y + mb.height))
@@ -665,12 +778,19 @@ class SocialMediaRenderer:
                     else primary_color
                 )
                 for li, line in enumerate(mb.lines):
-                    lw = self._measure_text_width(font, line)
+                    lw = self._measure_text_width(font, line, font_size=mb.font_size)
                     tx = inner_x + (inner_w - lw) // 2 if blk.align == "center" else inner_x
                     ty = cur_y + li * mb.line_height
                     # Crisp subtle drop-shadow for mobile legibility over painted surfaces
-                    draw.text((tx + 2, ty + 2), line, font=font, fill=(0, 0, 0, 125))
-                    draw.text((tx, ty), line, font=font, fill=color)
+                    self._draw_mixed_text(
+                        draw,
+                        (tx, ty),
+                        line,
+                        font=font,
+                        font_size=mb.font_size,
+                        fill=color,
+                        shadow=True,
+                    )
                 rendered_boxes.append((inner_x, cur_y, inner_x + inner_w, cur_y + mb.height))
 
             gap_after = 0
