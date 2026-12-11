@@ -12,6 +12,7 @@ from app.services.youtube_upload_service import (
     YouTubeUploadService,
     build_video_insert_body,
     convert_bogota_to_utc_iso,
+    match_youtube_videos_to_sheet_rows,
     recommend_playlist_id,
 )
 
@@ -176,3 +177,202 @@ def test_recommend_playlist_id_matches_all_languages_and_formats():
     for lang, mapping in expected.items():
         for vtype, expected_id in mapping.items():
             assert recommend_playlist_id(live_playlists[lang], lang, vtype) == expected_id
+
+
+def test_match_youtube_videos_to_sheet_rows_scoring_and_1to1_constraints():
+    videos = [
+        {
+            "video_id": "vid_k",
+            "youtube_url": "https://www.youtube.com/shorts/vid_k",
+            "title": "Totally different YT title",
+            "description": "",
+            "privacy_status": "public",
+            "publish_at": "",
+            "published_at": "2026-11-01T10:00:00Z",
+            "thumbnail_url": "",
+        },
+        {
+            "video_id": "vid_title",
+            "youtube_url": "https://www.youtube.com/shorts/vid_title",
+            "title": "  ¿Nueva madre o sonrojada?  ",
+            "description": "Random YT desc",
+            "privacy_status": "public",
+            "publish_at": "",
+            "published_at": "2026-11-02T10:00:00Z",
+            "thumbnail_url": "",
+        },
+        {
+            "video_id": "vid_desc",
+            "youtube_url": "https://www.youtube.com/shorts/vid_desc",
+            "title": "Updated YT hook title",
+            "description": "Ever wondered why actors say break a leg before going on stage? Stick around! #Shorts #English",
+            "privacy_status": "private",
+            "publish_at": "2026-12-20T19:00:00Z",
+            "published_at": "",
+            "thumbnail_url": "",
+        },
+        {
+            "video_id": "vid_expr",
+            "youtube_url": "https://www.youtube.com/shorts/vid_expr",
+            "title": "Why natives say spill the beans every day",
+            "description": "Quick lesson",
+            "privacy_status": "public",
+            "publish_at": "",
+            "published_at": "2026-11-05T10:00:00Z",
+            "thumbnail_url": "",
+        },
+        {
+            "video_id": "vid_none",
+            "youtube_url": "https://www.youtube.com/shorts/vid_none",
+            "title": "Channel intro welcome!",
+            "description": "Nothing in sheets",
+            "privacy_status": "public",
+            "publish_at": "",
+            "published_at": "",
+            "thumbnail_url": "",
+        },
+    ]
+
+    sheet_rows = [
+        {
+            "id": "EE01",
+            "language": "english",
+            "video_type": "expression",
+            "expression": "Break a leg",
+            "short_title": "",
+            "short_description": "Ever wondered why actors say break a leg before going on stage? Stick around!",
+            "youtube_video_id": "",
+        },
+        {
+            "id": "SE08",
+            "language": "spanish",
+            "video_type": "expression",
+            "expression": "embarazada",
+            "short_title": "¿Nueva madre o sonrojada?",
+            "short_description": "Completely unrelated desc",
+            "youtube_video_id": "",
+        },
+        {
+            "id": "EE02",
+            "language": "english",
+            "video_type": "expression",
+            "expression": "No match",
+            "short_title": "Already synced",
+            "short_description": "",
+            "youtube_video_id": "vid_k",
+        },
+        {
+            "id": "EE03",
+            "language": "english",
+            "video_type": "expression",
+            "expression": "Spill the beans",
+            "short_title": "Old title",
+            "short_description": "",
+            "youtube_video_id": "",
+        },
+    ]
+
+    res = match_youtube_videos_to_sheet_rows(videos, sheet_rows)
+    by_sid = {m["script_id"]: m for m in res["matches"]}
+
+    assert set(by_sid.keys()) == {"EE01", "SE08", "EE02", "EE03"}
+    assert by_sid["EE02"]["already_in_sheet"] is True
+    assert by_sid["EE02"]["score"] == 1.0
+    assert by_sid["SE08"]["video_id"] == "vid_title"
+    assert by_sid["SE08"]["confidence"] == "high"
+    assert "Col J" in by_sid["SE08"]["match_reason"]
+    assert by_sid["EE01"]["video_id"] == "vid_desc"
+    assert by_sid["EE01"]["confidence"] == "high"
+    assert "Col I" in by_sid["EE01"]["match_reason"]
+    assert by_sid["EE03"]["video_id"] == "vid_expr"
+    assert by_sid["EE03"]["confidence"] == "medium"
+    assert "Col B" in by_sid["EE03"]["match_reason"]
+
+    # Pending items are sorted before already_in_sheet items
+    assert res["matches"][-1]["script_id"] == "EE02"
+    assert [u["video_id"] for u in res["unmatched_videos"]] == ["vid_none"]
+
+
+def test_list_channel_uploaded_videos_paginates_and_enriches(tmp_path: Path):
+    svc = YouTubeUploadService(history_path=tmp_path / "uploads.json")
+
+    mock_yt = MagicMock()
+    mock_yt.channels.return_value.list.return_value.execute.return_value = {
+        "items": [
+            {
+                "id": "UC_EN",
+                "snippet": {"title": "Tito English"},
+                "contentDetails": {"relatedPlaylists": {"uploads": "UU_EN"}},
+            }
+        ]
+    }
+    mock_yt.playlistItems.return_value.list.return_value.execute.side_effect = [
+        {
+            "items": [
+                {
+                    "snippet": {
+                        "title": "Short 1",
+                        "description": "Desc 1",
+                        "thumbnails": {"medium": {"url": "https://img/1.jpg"}},
+                    },
+                    "contentDetails": {"videoId": "vid1", "videoPublishedAt": "2026-11-01T00:00:00Z"},
+                    "status": {"privacyStatus": "public"},
+                }
+            ],
+            "nextPageToken": "page2",
+        },
+        {
+            "items": [
+                {
+                    "snippet": {"title": "Short 2", "description": "Desc 2"},
+                    "contentDetails": {"videoId": "vid2"},
+                    "status": {"privacyStatus": "private"},
+                }
+            ],
+        },
+    ]
+    mock_yt.videos.return_value.list.return_value.execute.return_value = {
+        "items": [
+            {"id": "vid1", "status": {"privacyStatus": "public"}, "snippet": {"title": "Short 1"}},
+            {
+                "id": "vid2",
+                "status": {"privacyStatus": "private", "publishAt": "2026-12-20T19:00:00Z"},
+                "snippet": {"title": "Short 2"},
+            },
+        ]
+    }
+
+    out = svc.list_channel_uploaded_videos("english", max_videos=50, youtube_client=mock_yt)
+    assert out["channel_id"] == "UC_EN"
+    assert out["channel_title"] == "Tito English"
+    assert len(out["videos"]) == 2
+    assert out["videos"][1]["publish_at"] == "2026-12-20T19:00:00Z"
+
+
+@patch("app.services.youtube_upload_service.sheet_service.update_youtube_meta")
+def test_backfill_youtube_meta_to_sheets_records_history_and_collects_failures(
+    mock_update_meta, tmp_path: Path
+):
+    svc = YouTubeUploadService(history_path=tmp_path / "uploads.json")
+    mock_update_meta.return_value = {"status": "success"}
+
+    res = svc.backfill_youtube_meta_to_sheets(
+        [
+            {"script_id": "ee01", "video_id": "vx6LmScBjms", "publish_at": "2026-12-10T19:00:00Z"},
+            {"script_id": "INVALID", "video_id": "abc"},
+        ]
+    )
+
+    assert res["updated_count"] == 1
+    assert res["failed_count"] == 1
+    assert res["updated"][0]["script_id"] == "EE01"
+    mock_update_meta.assert_called_once_with(
+        script_id="EE01",
+        youtube_video_id="vx6LmScBjms",
+        youtube_url="https://www.youtube.com/shorts/vx6LmScBjms",
+        scheduled_publish_at="2026-12-10T19:00:00Z",
+    )
+    saved_rec = svc.get_upload_record("EE01")
+    assert saved_rec is not None
+    assert saved_rec["video_id"] == "vx6LmScBjms"
+    assert saved_rec["source"] == "discovered_from_youtube"

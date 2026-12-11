@@ -10,6 +10,10 @@ export interface ScriptRecord {
   video_date?: string;
   short_description: string;
   short_title: string;
+  youtube_video_id?: string;
+  youtube_url?: string;
+  variant?: string;
+  scheduled_publish_at?: string;
   language: string;
   video_type: string;
   sheet_url?: string;
@@ -407,5 +411,114 @@ export interface SocialMediaAssetRecord {
   layout_report: SocialMediaLayoutReport;
   created_at: string;
   status: string;
+}
+
+export interface LingoVerseMissingField {
+  field: string;
+  message: string;
+}
+
+export interface LingoVerseEditorialState {
+  editorial_code: string;
+  content_id: string;
+  language: string;
+  video_type: string;
+  title: string;
+  local_script_title: string;
+  youtube_video_id: string;
+  youtube_url: string;
+  exercise_json_found: boolean;
+  exercise_json_path: string;
+}
+
+export interface LingoVersePackage {
+  id: string;
+  language: string;
+  video_type: string;
+  title: string;
+  youtubeVideoId: string;
+  [key: string]: any;
+}
+
+export interface LingoVerseEditorialResponse {
+  record?: ScriptRecord;
+  editorial_state: LingoVerseEditorialState;
+  status: 'READY' | 'DRAFT';
+  ready_to_export: boolean;
+  missing_fields: LingoVerseMissingField[];
+  package_preview: LingoVersePackage;
+  catalogs: Record<string, any>;
+  sheet_sync_warning?: string;
+}
+
+export interface LingoVerseExportResult {
+  exported: boolean;
+  status: 'READY' | 'DRAFT';
+  content_id: string;
+  editorial_code: string;
+  missing_fields: LingoVerseMissingField[];
+  package_path: string;
+  package: LingoVersePackage;
+}
+
+export interface LingoVerseBatchExportResult {
+  exported_count: number;
+  draft_count: number;
+  error_count: number;
+  batch_path?: string;
+  exported: { script_id: string; content_id: string; package: LingoVersePackage }[];
+  drafts: { script_id: string; missing_fields: LingoVerseMissingField[] }[];
+  errors: { script_id: string; error: string }[];
+}
+
+export interface YouTubeDiscoveredMatch {
+  script_id: string;
+  language: string;
+  video_type: string;
+  expression: string;
+  sheet_title: string;
+  video_id: string;
+  youtube_url: string;
+  youtube_title: string;
+  privacy_status: string;
+  publish_at: string;
+  published_at: string;
+  thumbnail_url: string;
+  score: number;
+  confidence: 'high' | 'medium';
+  match_reason: string;
+  already_in_sheet: boolean;
+}
+
+export interface YouTubeUnmatchedVideo {
+  video_id: string;
+  youtube_url: string;
+  title: string;
+  description: string;
+  privacy_status: string;
+  publish_at: string;
+  published_at: string;
+  thumbnail_url: string;
+}
+
+export interface YouTubeDiscoverUploadsResult {
+  language: string;
+  channel_id: string;
+  channel_title: string;
+  total_youtube_videos: number;
+  total_sheet_rows: number;
+  matched_count: number;
+  already_in_sheet_count: number;
+  pending_sync_count: number;
+  matches: YouTubeDiscoveredMatch[];
+  unmatched_videos: YouTubeUnmatchedVideo[];
+  sheet_errors: string[];
+}
+
+export interface YouTubeBackfillResult {
+  updated_count: number;
+  failed_count: number;
+  updated: { script_id: string; video_id: string; youtube_url: string }[];
+  failed: { script_id: string; video_id: string; error: string }[];
 }
 

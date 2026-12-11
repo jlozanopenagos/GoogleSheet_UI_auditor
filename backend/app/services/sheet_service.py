@@ -88,6 +88,10 @@ class SheetService:
             video_date=str(matching_row.get("video_date") or "").strip(),
             short_description=str(matching_row.get("short_description") or matching_row.get("description") or "").strip(),
             short_title=str(matching_row.get("short_title") or matching_row.get("title") or "").strip(),
+            youtube_video_id=str(matching_row.get("youtube_video_id") or matching_row.get("provider_video_id") or "").strip(),
+            youtube_url=str(matching_row.get("youtube_url") or matching_row.get("shorts_url") or "").strip(),
+            variant=str(matching_row.get("variant") or matching_row.get("accent_variant") or "").strip(),
+            scheduled_publish_at=str(matching_row.get("scheduled_publish_at") or matching_row.get("publish_at") or "").strip(),
             language=parsed.language,
             video_type=parsed.video_type,
             sheet_url=parsed.sheet_url
@@ -241,6 +245,40 @@ class SheetService:
 
         return res
 
+    def update_youtube_meta(
+        self,
+        script_id: str,
+        youtube_video_id: Optional[str] = None,
+        youtube_url: Optional[str] = None,
+        variant: Optional[str] = None,
+        scheduled_publish_at: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Updates Columns K-N (`youtube_video_id`, `youtube_url`, `variant`, `scheduled_publish_at`)
+        in place on Google Sheets so each script row preserves both the local code and YouTube ID.
+        """
+        parsed: ParsedId = parse_and_route_id(script_id)
+        payload: Dict[str, Any] = {
+            "action": "update_youtube_meta",
+            "spreadsheet_id": parsed.spreadsheet_id,
+            "gid": parsed.gid,
+            "script_id": parsed.canonical_id,
+        }
+        if youtube_video_id is not None:
+            payload["youtube_video_id"] = str(youtube_video_id).strip()
+        if youtube_url is not None:
+            payload["youtube_url"] = str(youtube_url).strip()
+        if variant is not None:
+            payload["variant"] = str(variant).strip()
+        if scheduled_publish_at is not None:
+            payload["scheduled_publish_at"] = str(scheduled_publish_at).strip()
+
+        logger.info("Updating YouTube/LingoVerse metadata for %s in %s", parsed.canonical_id, parsed.spreadsheet_id)
+        res = self._http_post(self.master_url, payload)
+        if res.get("status") == "error":
+            raise SheetServiceError(f"Google Sheet error: {res.get('message', 'Unknown error')}")
+        return res
+
     def sync_calendar_from_all_sheets(self, clear_unscheduled: bool = True) -> Dict[str, Any]:
         """Pulls all 16 Google Sheet tabs in parallel and reconciles scheduled entries into CalendarService."""
         from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -281,6 +319,81 @@ class SheetService:
             "tabs_checked": len(ENDPOINT_REGISTRY),
             "errors": errors,
         }
+
+    def fetch_language_rows(self, language: str) -> Tuple[List[Dict[str, Any]], List[str]]:
+        """
+        Fetches all 4 format tabs for a given language (`english`, `french`, `spanish`, `italian`)
+        in parallel and returns normalized rows plus any per-tab errors.
+        """
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        lang_clean = str(language or "").strip().lower()
+        tabs = [
+            (vtype, url)
+            for (lang, vtype), url in ENDPOINT_REGISTRY.items()
+            if lang == lang_clean
+        ]
+        if not tabs:
+            raise IdRoutingError(f"No Google Sheet endpoints configured for language '{language}'.")
+
+        def _fetch_tab(vtype: str, endpoint_url: str) -> List[Dict[str, Any]]:
+            spreadsheet_id = extract_spreadsheet_id(endpoint_url)
+            gid = extract_gid(endpoint_url)
+            query_url = f"{self.master_url}?id={spreadsheet_id}"
+            if gid:
+                query_url += f"&gid={gid}"
+            data = self._http_get(query_url)
+            records = data.get("data", [])
+            if not isinstance(records, list):
+                raise SheetServiceError(f"Unexpected data format for {lang_clean}/{vtype}")
+
+            normalized_rows: List[Dict[str, Any]] = []
+            for r in records:
+                raw_id = str(r.get("ID") or r.get("id") or "").strip().upper()
+                if not raw_id:
+                    continue
+                normalized_rows.append(
+                    {
+                        "id": raw_id,
+                        "language": lang_clean,
+                        "video_type": vtype,
+                        "expression": str(
+                            r.get("expression") or r.get("topic") or r.get("subject") or ""
+                        ).strip(),
+                        "short_title": str(
+                            r.get("short_title") or r.get("title") or ""
+                        ).strip(),
+                        "short_description": str(
+                            r.get("short_description") or r.get("description") or ""
+                        ).strip(),
+                        "youtube_video_id": str(
+                            r.get("youtube_video_id") or r.get("provider_video_id") or ""
+                        ).strip(),
+                        "youtube_url": str(
+                            r.get("youtube_url") or r.get("shorts_url") or ""
+                        ).strip(),
+                        "scheduled_publish_at": str(
+                            r.get("scheduled_publish_at") or r.get("publish_at") or ""
+                        ).strip(),
+                    }
+                )
+            return normalized_rows
+
+        all_rows: List[Dict[str, Any]] = []
+        errors: List[str] = []
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = {
+                pool.submit(_fetch_tab, vtype, url): vtype for vtype, url in tabs
+            }
+            for fut in as_completed(futures):
+                vtype = futures[fut]
+                try:
+                    all_rows.extend(fut.result())
+                except Exception as exc:
+                    errors.append(f"{lang_clean}/{vtype}: {exc}")
+
+        all_rows.sort(key=lambda item: item["id"])
+        return all_rows, errors
 
     def fetch_matrix_category(self, language: str, video_type: str) -> Dict[str, Any]:
         """

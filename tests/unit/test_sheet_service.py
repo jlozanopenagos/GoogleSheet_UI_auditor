@@ -170,3 +170,58 @@ def test_sync_calendar_from_all_sheets_parallel_and_partial_tab_error(cal_servic
     assert len(stats["errors"]) == 1
     assert cal_service.get_entry("EE01")["launch_date"] == "2026-11-20"
     assert cal_service.get_entry("EE02")["launch_date"] == "2026-11-21"
+
+
+def test_fetch_language_rows_parallel_with_partial_error():
+    from app.core.config import extract_gid, extract_spreadsheet_id
+    from app.core.routing import IdRoutingError
+
+    service = SheetService()
+    en_expr_id = extract_spreadsheet_id(ENDPOINT_REGISTRY[("english", "expression")])
+    en_expr_gid = extract_gid(ENDPOINT_REGISTRY[("english", "expression")])
+    en_game_id = extract_spreadsheet_id(ENDPOINT_REGISTRY[("english", "game")])
+    en_game_gid = extract_gid(ENDPOINT_REGISTRY[("english", "game")])
+    en_ff_id = extract_spreadsheet_id(ENDPOINT_REGISTRY[("english", "fun_facts")])
+    en_ff_gid = extract_gid(ENDPOINT_REGISTRY[("english", "fun_facts")])
+
+    def _matches(url: str, sid: str, gid: str) -> bool:
+        return sid in url and (not gid or f"gid={gid}" in url)
+
+    def fake_get(url: str):
+        if _matches(url, en_ff_id, en_ff_gid):
+            raise SheetServiceError("Simulated tab timeout")
+        if _matches(url, en_expr_id, en_expr_gid):
+            return {
+                "status": "success",
+                "data": [
+                    {
+                        **make_sheet_row(
+                            cid="EE01",
+                            expression="Break a leg",
+                            short_title="The old theater lucky secret",
+                        ),
+                        "youtube_video_id": "vx6LmScBjms",
+                    }
+                ],
+            }
+        if _matches(url, en_game_id, en_game_gid):
+            return {
+                "status": "success",
+                "data": [
+                    make_sheet_row(cid="EG02", expression="Bite the bullet", short_title="Test game"),
+                    {"ID": ""},  # Ignored blank row
+                ],
+            }
+        return {"status": "success", "data": []}
+
+    with patch.object(service, "_http_get", side_effect=fake_get):
+        rows, errors = service.fetch_language_rows("english")
+
+    assert len(rows) == 2
+    assert [r["id"] for r in rows] == ["EE01", "EG02"]
+    assert rows[0]["youtube_video_id"] == "vx6LmScBjms"
+    assert len(errors) == 1
+    assert "english/fun_facts" in errors[0]
+
+    with pytest.raises(IdRoutingError):
+        service.fetch_language_rows("klingon")

@@ -33,6 +33,8 @@ from app.services.youtube_upload_service import YouTubeUploadService  # noqa: E4
 # pyrefly: ignore[missing-import]
 from app.services.social_media_renderer import SocialMediaAssetStore  # noqa: E402
 # pyrefly: ignore[missing-import]
+from app.services.lingoverse_export_service import LingoVerseExportService  # noqa: E402
+# pyrefly: ignore[missing-import]
 from main import app  # noqa: E402
 
 
@@ -56,6 +58,7 @@ def isolate_calendar_and_network(monkeypatch: pytest.MonkeyPatch, request: pytes
         isolated_yt_upload = YouTubeUploadService(history_path=tmp_path / "youtube_uploads.json")
         monkeypatch.setattr("app.services.youtube_upload_service.youtube_upload_service", isolated_yt_upload)
         monkeypatch.setattr("app.routers.youtube.youtube_upload_service", isolated_yt_upload)
+        monkeypatch.setattr("app.routers.lingoverse.youtube_upload_service", isolated_yt_upload)
 
         isolated_sm_store = SocialMediaAssetStore(
             outputs_dir=tmp_path / "social_media_outputs",
@@ -63,6 +66,14 @@ def isolate_calendar_and_network(monkeypatch: pytest.MonkeyPatch, request: pytes
         )
         monkeypatch.setattr("app.services.social_media_renderer.social_media_asset_store", isolated_sm_store)
         monkeypatch.setattr("app.routers.social_media.social_media_asset_store", isolated_sm_store)
+
+        isolated_lingoverse = LingoVerseExportService(
+            editorial_path=tmp_path / "lingoverse_editorial.json",
+            exports_dir=tmp_path / "lingoverse_exports",
+            exercise_exports_dir=tmp_path / "exercise_exports",
+        )
+        monkeypatch.setattr("app.services.lingoverse_export_service.lingoverse_export_service", isolated_lingoverse)
+        monkeypatch.setattr("app.routers.lingoverse.lingoverse_export_service", isolated_lingoverse)
 
         if "live_smoke" not in request.keywords:
             def _blocked_http_request(*args, **kwargs):

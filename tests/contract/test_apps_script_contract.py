@@ -24,6 +24,7 @@ def test_dopost_dispatches_all_backend_actions():
         ("update_description", "handleUpdateDescription"),
         ("update_title", "handleUpdateTitle"),
         ("update_launch", "handleUpdateLaunch"),
+        ("update_youtube_meta", "handleUpdateYouTubeMeta"),
         ("batch_update", "handleBatchUpdate"),
     ]:
         assert f'action === "{action}"' in src
@@ -65,6 +66,10 @@ def test_doget_returns_all_expected_schema_keys():
         "video_date:",
         "short_description:",
         "short_title:",
+        "youtube_video_id:",
+        "youtube_url:",
+        "variant:",
+        "scheduled_publish_at:",
     ):
         assert key in src
 

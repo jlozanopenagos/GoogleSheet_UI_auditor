@@ -86,7 +86,11 @@ function doGet(e) {
         video_ready: colMap.video_ready !== -1 ? Boolean(row[colMap.video_ready]) : false,
         video_date: colMap.video_date !== -1 ? formatCellDate(row[colMap.video_date]) : "",
         short_description: colMap.short_description !== -1 ? String(row[colMap.short_description] || "").trim() : "",
-        short_title: colMap.short_title !== -1 ? String(row[colMap.short_title] || "").trim() : ""
+        short_title: colMap.short_title !== -1 ? String(row[colMap.short_title] || "").trim() : "",
+        youtube_video_id: (colMap.youtube_video_id < row.length) ? String(row[colMap.youtube_video_id] || "").trim() : "",
+        youtube_url: (colMap.youtube_url < row.length) ? String(row[colMap.youtube_url] || "").trim() : "",
+        variant: (colMap.variant < row.length) ? String(row[colMap.variant] || "").trim() : "",
+        scheduled_publish_at: (colMap.scheduled_publish_at < row.length) ? String(row[colMap.scheduled_publish_at] || "").trim() : ""
       };
 
       records.push(record);
@@ -151,6 +155,8 @@ function doPost(e) {
       actionResult = handleUpdateTitle(sheet, payload);
     } else if (action === "update_launch") {
       actionResult = handleUpdateLaunch(sheet, payload);
+    } else if (action === "update_youtube_meta") {
+      actionResult = handleUpdateYouTubeMeta(sheet, payload);
     } else if (action === "batch_update") {
       actionResult = handleBatchUpdate(sheet, payload);
     } else {
@@ -427,6 +433,60 @@ function handleUpdateLaunch(sheet, payload) {
 }
 
 /**
+ * Updates Columns K-N (youtube_video_id, youtube_url, variant, scheduled_publish_at)
+ * in place on Google Sheets when uploading/confirming a YouTube Short for LingoVerse export.
+ */
+function handleUpdateYouTubeMeta(sheet, payload) {
+  var targetId = String(payload.script_id || payload.ID || payload.id || "").trim();
+  if (!targetId) {
+    return { status: "error", message: "Missing target ID in request payload" };
+  }
+
+  ensureLingoVerseHeaders(sheet);
+
+  var data = sheet.getDataRange().getValues();
+  if (!data || data.length < 2) {
+    return { status: "error", message: "Sheet contains no data rows" };
+  }
+
+  var headers = data[0].map(function(h) { return String(h || "").trim(); });
+  var colMap = resolveColumnIndexes(headers);
+  var rowIndex = findRowIndexById(data, colMap, targetId);
+
+  if (rowIndex === -1) {
+    return { status: "error", message: "ID '" + targetId + "' not found in sheet: " + sheet.getName() };
+  }
+
+  var updatedFields = [];
+
+  if (payload.youtube_video_id !== undefined) {
+    sheet.getRange(rowIndex, colMap.youtube_video_id + 1).setNumberFormat("@").setValue(String(payload.youtube_video_id || "").trim());
+    updatedFields.push("youtube_video_id");
+  }
+  if (payload.youtube_url !== undefined) {
+    sheet.getRange(rowIndex, colMap.youtube_url + 1).setValue(String(payload.youtube_url || "").trim());
+    updatedFields.push("youtube_url");
+  }
+  if (payload.variant !== undefined) {
+    sheet.getRange(rowIndex, colMap.variant + 1).setNumberFormat("@").setValue(String(payload.variant || "").trim());
+    updatedFields.push("variant");
+  }
+  if (payload.scheduled_publish_at !== undefined) {
+    sheet.getRange(rowIndex, colMap.scheduled_publish_at + 1).setNumberFormat("@").setValue(String(payload.scheduled_publish_at || "").trim());
+    updatedFields.push("scheduled_publish_at");
+  }
+
+  return {
+    status: "success",
+    message: "YouTube metadata updated successfully for ID " + targetId,
+    id: targetId,
+    sheet_name: sheet.getName(),
+    row_number: rowIndex,
+    updated_fields: updatedFields
+  };
+}
+
+/**
  * Explicit bulk row update handler for batch_update_ready_items.
  */
 function handleBatchUpdate(sheet, payload) {
@@ -472,16 +532,20 @@ function handleBatchUpdate(sheet, payload) {
  */
 function resolveColumnIndexes(headers) {
   var map = {
-    id: 0,                  // Col A (0)
-    expression: 1,          // Col B (1)
-    script: 2,              // Col C (2)
-    script_changed: 3,      // Col D (3)
-    script_ready: 4,        // Col E (4)
-    script_date: 5,         // Col F (5)
-    video_ready: 6,         // Col G (6)
-    video_date: 7,          // Col H (7)
-    short_description: 8,   // Col I (8)
-    short_title: 9          // Col J (9)
+    id: 0,                   // Col A (0)
+    expression: 1,           // Col B (1)
+    script: 2,               // Col C (2)
+    script_changed: 3,       // Col D (3)
+    script_ready: 4,         // Col E (4)
+    script_date: 5,          // Col F (5)
+    video_ready: 6,          // Col G (6)
+    video_date: 7,           // Col H (7)
+    short_description: 8,    // Col I (8)
+    short_title: 9,          // Col J (9)
+    youtube_video_id: 10,    // Col K (10)
+    youtube_url: 11,         // Col L (11)
+    variant: 12,             // Col M (12)
+    scheduled_publish_at: 13 // Col N (13)
   };
 
   for (var i = 0; i < headers.length; i++) {
@@ -496,6 +560,10 @@ function resolveColumnIndexes(headers) {
     else if (h === "VIDEO_DATE") map.video_date = i;
     else if (h === "SHORT_DESCRIPTION" || h === "DESCRIPTION" || h === "SEO_DESCRIPTION") map.short_description = i;
     else if (h === "SHORT_TITLE" || h === "TITLE" || h === "VIDEO_TITLE" || h === "SEO_TITLE") map.short_title = i;
+    else if (h === "YOUTUBE_VIDEO_ID" || h === "PROVIDER_VIDEO_ID") map.youtube_video_id = i;
+    else if (h === "YOUTUBE_URL" || h === "SHORTS_URL") map.youtube_url = i;
+    else if (h === "VARIANT" || h === "ACCENT_VARIANT") map.variant = i;
+    else if (h === "SCHEDULED_PUBLISH_AT" || h === "PUBLISH_AT") map.scheduled_publish_at = i;
   }
 
   return map;
@@ -514,6 +582,27 @@ function ensureAuditorHeaders(sheet) {
   }
   if (!headers[9] || String(headers[9]).trim() === "") {
     sheet.getRange(1, 10).setValue("short_title");
+  }
+}
+
+/**
+ * Ensures Columns K-N headers exist when persisting YouTube / LingoVerse metadata.
+ */
+function ensureLingoVerseHeaders(sheet) {
+  var lastCol = Math.max(sheet.getLastColumn(), 14);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+
+  if (!headers[10] || String(headers[10]).trim() === "") {
+    sheet.getRange(1, 11).setValue("youtube_video_id");
+  }
+  if (!headers[11] || String(headers[11]).trim() === "") {
+    sheet.getRange(1, 12).setValue("youtube_url");
+  }
+  if (!headers[12] || String(headers[12]).trim() === "") {
+    sheet.getRange(1, 13).setValue("variant");
+  }
+  if (!headers[13] || String(headers[13]).trim() === "") {
+    sheet.getRange(1, 14).setValue("scheduled_publish_at");
   }
 }
 

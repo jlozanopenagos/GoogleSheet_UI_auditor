@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import tempfile
 import threading
 import time
 import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -20,6 +22,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from ..core.config import settings
 from ..core.routing import parse_and_route_id
 from .drive_asset_service import drive_asset_service
+from .sheet_service import sheet_service
 from .youtube_auth_service import youtube_auth_service
 
 logger = logging.getLogger(__name__)
@@ -143,6 +146,177 @@ def build_video_insert_body(
 def _normalize_playlist_title(title: str) -> str:
     decomposed = unicodedata.normalize("NFKD", str(title or "").strip().lower())
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _normalize_match_text(text: str, strip_hashtags: bool = False) -> str:
+    """Normalizes titles, descriptions, and expressions for cross-matching YouTube vs Sheets."""
+    raw = str(text or "").strip()
+    if not raw:
+        return ""
+    if strip_hashtags:
+        raw = re.sub(r"#[\w-]+", " ", raw)
+    decomposed = unicodedata.normalize("NFKD", raw)
+    ascii_ish = "".join(ch for ch in decomposed if not unicodedata.combining(ch)).lower()
+    return re.sub(r"[^a-z0-9]+", " ", ascii_ish).strip()
+
+
+def match_youtube_videos_to_sheet_rows(
+    videos: List[Dict[str, Any]],
+    sheet_rows: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """
+    Performs 1-to-1 greedy scoring between uploaded YouTube videos and Google Sheets rows
+    using existing Column K (`youtube_video_id`), Column J (`short_title`),
+    Column I (`short_description`), and Column B (`expression`).
+    """
+    norm_videos: List[Dict[str, Any]] = []
+    for idx, v in enumerate(videos):
+        vid = str(v.get("video_id") or "").strip()
+        title = str(v.get("title") or "").strip()
+        desc = str(v.get("description") or "").strip()
+        norm_title = _normalize_match_text(title)
+        norm_desc_full = _normalize_match_text(desc, strip_hashtags=True)
+        norm_videos.append(
+            {
+                "idx": idx,
+                "raw": v,
+                "vid": vid,
+                "norm_title": norm_title,
+                "norm_desc_240": norm_desc_full[:240],
+                "haystack": f"{norm_title} {norm_desc_full}".strip(),
+            }
+        )
+
+    norm_rows: List[Dict[str, Any]] = []
+    for idx, r in enumerate(sheet_rows):
+        sid = str(r.get("id") or "").strip().upper()
+        if not sid:
+            continue
+        norm_rows.append(
+            {
+                "idx": idx,
+                "raw": r,
+                "sid": sid,
+                "row_vid": str(r.get("youtube_video_id") or "").strip(),
+                "norm_title": _normalize_match_text(r.get("short_title") or ""),
+                "norm_desc_240": _normalize_match_text(
+                    r.get("short_description") or "", strip_hashtags=True
+                )[:240],
+                "norm_expr": _normalize_match_text(r.get("expression") or ""),
+            }
+        )
+
+    candidates: List[Tuple[float, int, int, int, str, bool]] = []
+    for nv in norm_videos:
+        vid = nv["vid"]
+        if not vid:
+            continue
+        for nr in norm_rows:
+            already = bool(nr["row_vid"] and nr["row_vid"] == vid)
+            best_score = 0.0
+            best_reason = ""
+
+            if already:
+                best_score = 1.0
+                best_reason = "Already saved in Column K"
+            else:
+                # 1. Exact title match (Col J)
+                if nr["norm_title"] and nv["norm_title"] and nr["norm_title"] == nv["norm_title"]:
+                    best_score = 0.98
+                    best_reason = "Exact title match (Col J)"
+
+                # 2. Description match (Col I, hashtags stripped, first 240 chars)
+                if nr["norm_desc_240"] and nv["norm_desc_240"] and best_score < 0.96:
+                    sd = nr["norm_desc_240"]
+                    yd = nv["norm_desc_240"]
+                    if sd == yd and len(sd) >= 10:
+                        desc_score = 0.96
+                    elif min(len(sd), len(yd)) >= 30 and (sd in yd or yd in sd):
+                        desc_score = 0.92
+                    else:
+                        ratio = SequenceMatcher(None, sd, yd).ratio()
+                        desc_score = (0.90 + (ratio - 0.80) * 0.25) if ratio >= 0.80 else 0.0
+                    if desc_score > best_score:
+                        best_score = desc_score
+                        best_reason = "Description match (Col I)"
+
+                # 3. Fuzzy title match (Col J)
+                if nr["norm_title"] and nv["norm_title"] and best_score < 0.89:
+                    ratio = SequenceMatcher(None, nr["norm_title"], nv["norm_title"]).ratio()
+                    if ratio >= 0.78:
+                        title_score = 0.78 + (ratio - 0.78) * 0.50
+                        if title_score > best_score:
+                            best_score = title_score
+                            best_reason = "Similar title (Col J)"
+
+                # 4. Expression phrase (Col B) found in YT title/description
+                if nr["norm_expr"] and len(nr["norm_expr"]) >= 4 and nv["haystack"] and best_score < 0.72:
+                    if re.search(rf"(?<!\w){re.escape(nr['norm_expr'])}(?!\w)", nv["haystack"]):
+                        best_score = 0.72
+                        best_reason = "Expression found in YouTube title/description (Col B)"
+
+            if best_score >= 0.70:
+                candidates.append(
+                    (
+                        -best_score,
+                        0 if already else 1,
+                        nv["idx"],
+                        nr["idx"],
+                        best_reason,
+                        already,
+                    )
+                )
+
+    candidates.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
+
+    used_vids: set[str] = set()
+    used_sids: set[str] = set()
+    matches: List[Dict[str, Any]] = []
+
+    for neg_score, _, v_idx, r_idx, reason, already in candidates:
+        nv = norm_videos[v_idx]
+        nr = norm_rows[r_idx]
+        vid = nv["vid"]
+        sid = nr["sid"]
+        if vid in used_vids or sid in used_sids:
+            continue
+        used_vids.add(vid)
+        used_sids.add(sid)
+        score = round(-neg_score, 2)
+        v_raw = nv["raw"]
+        r_raw = nr["raw"]
+        matches.append(
+            {
+                "script_id": sid,
+                "language": str(r_raw.get("language") or ""),
+                "video_type": str(r_raw.get("video_type") or ""),
+                "expression": str(r_raw.get("expression") or ""),
+                "sheet_title": str(r_raw.get("short_title") or ""),
+                "video_id": vid,
+                "youtube_url": str(
+                    v_raw.get("youtube_url") or f"https://www.youtube.com/shorts/{vid}"
+                ),
+                "youtube_title": str(v_raw.get("title") or ""),
+                "privacy_status": str(v_raw.get("privacy_status") or ""),
+                "publish_at": str(v_raw.get("publish_at") or ""),
+                "published_at": str(v_raw.get("published_at") or ""),
+                "thumbnail_url": str(v_raw.get("thumbnail_url") or ""),
+                "score": score,
+                "confidence": "high" if score >= 0.90 else "medium",
+                "match_reason": reason,
+                "already_in_sheet": already,
+            }
+        )
+
+    matches.sort(key=lambda m: (1 if m["already_in_sheet"] else 0, -m["score"], m["script_id"]))
+    unmatched_videos = [
+        nv["raw"] for nv in norm_videos if nv["vid"] and nv["vid"] not in used_vids
+    ]
+
+    return {
+        "matches": matches,
+        "unmatched_videos": unmatched_videos,
+    }
 
 
 def recommend_playlist_id(
@@ -551,6 +725,7 @@ class YouTubeUploadService:
                     record = {
                         "script_id": script_id,
                         "video_id": video_id,
+                        "youtube_url": watch_url,
                         "studio_url": studio_url,
                         "watch_url": watch_url,
                         "language": language,
@@ -570,6 +745,30 @@ class YouTubeUploadService:
                     with self._lock:
                         self._history[script_id] = record
                         self._save_history()
+
+                    # Best-effort capture of YouTube Video ID + Shorts URL back into Google Sheets
+                    try:
+                        inferred_variant = ""
+                        thumb_var = (chosen_thumb.get("variant") or "").lower() if chosen_thumb else ""
+                        if language == "spanish":
+                            if thumb_var == "latam":
+                                inferred_variant = "es-419"
+                            elif thumb_var == "spain":
+                                inferred_variant = "es-ES"
+                        sheet_service.update_youtube_meta(
+                            script_id=script_id,
+                            youtube_video_id=video_id,
+                            youtube_url=watch_url,
+                            variant=inferred_variant or None,
+                            scheduled_publish_at=publish_at_utc or None,
+                        )
+                    except Exception as sheet_exc:
+                        logger.warning(
+                            "Uploaded %s (%s), but could not auto-sync YouTube ID to Sheets: %s",
+                            script_id,
+                            video_id,
+                            sheet_exc,
+                        )
 
                     completion_message = thumbnail_warning or playlist_warning or "Upload complete!"
                     self._update_job(
@@ -669,6 +868,245 @@ class YouTubeUploadService:
                 self._save_history()
 
         return {"script_id": parsed.canonical_id, "video_id": video_id, "thumbnail_applied": True}
+
+    def list_channel_uploaded_videos(
+        self,
+        language: str,
+        max_videos: int = 200,
+        youtube_client: Optional[Any] = None,
+    ) -> Dict[str, Any]:
+        """
+        Reads uploaded/scheduled videos from the connected YouTube channel's `uploads` playlist
+        and enriches privacyStatus + publishAt via `videos().list`. Read-only.
+        """
+        clean_lang = str(language or "").strip().lower()
+        youtube = youtube_client or youtube_auth_service.build_youtube_client(clean_lang)
+
+        ch_resp = youtube.channels().list(part="contentDetails,snippet", mine=True).execute()
+        ch_items = ch_resp.get("items") or []
+        if not ch_items:
+            raise ValueError(f"No YouTube channel found for '{clean_lang}'.")
+
+        channel = ch_items[0]
+        channel_id = str(channel.get("id") or "")
+        channel_title = str((channel.get("snippet") or {}).get("title") or "")
+        uploads_playlist_id = str(
+            ((channel.get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads")
+            or ""
+        )
+
+        collected: List[Dict[str, Any]] = []
+        if not uploads_playlist_id:
+            return {"channel_id": channel_id, "channel_title": channel_title, "videos": []}
+
+        page_token: Optional[str] = None
+        while len(collected) < max_videos:
+            batch_limit = min(50, max_videos - len(collected))
+            pl_resp = (
+                youtube.playlistItems()
+                .list(
+                    part="snippet,contentDetails,status",
+                    playlistId=uploads_playlist_id,
+                    maxResults=batch_limit,
+                    pageToken=page_token,
+                )
+                .execute()
+            )
+            items = pl_resp.get("items") or []
+            for item in items:
+                snippet = item.get("snippet") or {}
+                content_details = item.get("contentDetails") or {}
+                status = item.get("status") or {}
+                vid = str(
+                    content_details.get("videoId")
+                    or (snippet.get("resourceId") or {}).get("videoId")
+                    or ""
+                ).strip()
+                if not vid:
+                    continue
+                thumbs = snippet.get("thumbnails") or {}
+                thumb_url = str(
+                    (thumbs.get("medium") or {}).get("url")
+                    or (thumbs.get("high") or {}).get("url")
+                    or (thumbs.get("default") or {}).get("url")
+                    or ""
+                )
+                collected.append(
+                    {
+                        "video_id": vid,
+                        "youtube_url": f"https://www.youtube.com/shorts/{vid}",
+                        "title": str(snippet.get("title") or "").strip(),
+                        "description": str(snippet.get("description") or "").strip(),
+                        "privacy_status": str(status.get("privacyStatus") or "").strip(),
+                        "publish_at": "",
+                        "published_at": str(
+                            content_details.get("videoPublishedAt")
+                            or snippet.get("publishedAt")
+                            or ""
+                        ).strip(),
+                        "thumbnail_url": thumb_url,
+                    }
+                )
+                if len(collected) >= max_videos:
+                    break
+
+            page_token = pl_resp.get("nextPageToken")
+            if not page_token or not items:
+                break
+
+        # Enrich publishAt and exact privacyStatus in chunks of 50
+        video_by_id = {v["video_id"]: v for v in collected}
+        video_ids = list(video_by_id.keys())
+        for start in range(0, len(video_ids), 50):
+            chunk = video_ids[start : start + 50]
+            try:
+                v_resp = (
+                    youtube.videos()
+                    .list(part="status,snippet", id=",".join(chunk))
+                    .execute()
+                )
+                for v_item in v_resp.get("items") or []:
+                    vid = str(v_item.get("id") or "").strip()
+                    target = video_by_id.get(vid)
+                    if not target:
+                        continue
+                    v_status = v_item.get("status") or {}
+                    v_snippet = v_item.get("snippet") or {}
+                    if v_status.get("privacyStatus"):
+                        target["privacy_status"] = str(v_status["privacyStatus"]).strip()
+                    if v_status.get("publishAt"):
+                        target["publish_at"] = str(v_status["publishAt"]).strip()
+                    if v_snippet.get("title") and not target["title"]:
+                        target["title"] = str(v_snippet["title"]).strip()
+                    if v_snippet.get("description") and not target["description"]:
+                        target["description"] = str(v_snippet["description"]).strip()
+            except Exception as exc:
+                logger.warning("Could not enrich video details for %s chunk: %s", clean_lang, exc)
+
+        return {
+            "channel_id": channel_id,
+            "channel_title": channel_title,
+            "videos": collected,
+        }
+
+    def discover_channel_uploads(
+        self,
+        language: str,
+        max_videos: int = 200,
+    ) -> Dict[str, Any]:
+        """
+        Scans a connected YouTube channel (read-only) and matches its videos against
+        all 4 Google Sheet tabs for that language.
+        """
+        clean_lang = str(language or "").strip().lower()
+        if clean_lang not in ("english", "french", "spanish", "italian"):
+            raise ValueError(
+                f"Invalid language '{language}'. Expected english, french, spanish, or italian."
+            )
+
+        status = youtube_auth_service.get_target_status(clean_lang)
+        if not status.get("connected"):
+            raise ValueError(
+                f"El canal de YouTube para '{clean_lang}' no está conectado. Conéctalo arriba primero."
+            )
+
+        yt_data = self.list_channel_uploaded_videos(clean_lang, max_videos=max_videos)
+        sheet_rows, sheet_errors = sheet_service.fetch_language_rows(clean_lang)
+
+        match_result = match_youtube_videos_to_sheet_rows(yt_data["videos"], sheet_rows)
+        matches = match_result["matches"]
+        unmatched = match_result["unmatched_videos"]
+        already_count = sum(1 for m in matches if m.get("already_in_sheet"))
+        pending_count = len(matches) - already_count
+
+        return {
+            "language": clean_lang,
+            "channel_id": yt_data.get("channel_id", ""),
+            "channel_title": yt_data.get("channel_title", "") or status.get("channel_title", ""),
+            "total_youtube_videos": len(yt_data["videos"]),
+            "total_sheet_rows": len(sheet_rows),
+            "matched_count": len(matches),
+            "already_in_sheet_count": already_count,
+            "pending_sync_count": pending_count,
+            "matches": matches,
+            "unmatched_videos": unmatched,
+            "sheet_errors": sheet_errors,
+        }
+
+    def backfill_youtube_meta_to_sheets(self, items: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Writes discovered YouTube IDs and Shorts URLs into Columns K, L, and N of Google Sheets
+        and records lightweight entries in local upload history (`youtube_uploads.json`).
+        """
+        updated: List[Dict[str, Any]] = []
+        failed: List[Dict[str, Any]] = []
+        now_iso = datetime.now(timezone.utc).isoformat()
+
+        for item in items:
+            raw_sid = str(item.get("script_id") or "").strip().upper()
+            vid = str(item.get("video_id") or "").strip()
+            url = str(item.get("youtube_url") or "").strip() or (
+                f"https://www.youtube.com/shorts/{vid}" if vid else ""
+            )
+            publish_at = str(item.get("publish_at") or "").strip()
+
+            try:
+                if not vid:
+                    raise ValueError("video_id cannot be empty.")
+                parsed = parse_and_route_id(raw_sid)
+                sheet_service.update_youtube_meta(
+                    script_id=parsed.canonical_id,
+                    youtube_video_id=vid,
+                    youtube_url=url,
+                    scheduled_publish_at=publish_at or None,
+                )
+                with self._lock:
+                    existing = dict(self._history.get(parsed.canonical_id) or {})
+                    existing.update(
+                        {
+                            "script_id": parsed.canonical_id,
+                            "video_id": vid,
+                            "studio_url": f"https://studio.youtube.com/video/{vid}/edit",
+                            "watch_url": url,
+                            "language": existing.get("language") or parsed.language,
+                            "channel_title": existing.get("channel_title") or "",
+                            "title": existing.get("title") or "",
+                            "visibility_mode": existing.get("visibility_mode")
+                            or ("scheduled" if publish_at else "discovered"),
+                            "publish_at_utc": existing.get("publish_at_utc") or publish_at,
+                            "publish_at_bogota": existing.get("publish_at_bogota") or "",
+                            "thumbnail_file_id": existing.get("thumbnail_file_id") or "",
+                            "thumbnail_variant": existing.get("thumbnail_variant") or "",
+                            "thumbnail_applied": bool(existing.get("thumbnail_applied", False)),
+                            "uploaded_at": existing.get("uploaded_at") or now_iso,
+                            "source": existing.get("source") or "discovered_from_youtube",
+                        }
+                    )
+                    self._history[parsed.canonical_id] = existing
+                    self._save_history()
+
+                updated.append(
+                    {
+                        "script_id": parsed.canonical_id,
+                        "video_id": vid,
+                        "youtube_url": url,
+                    }
+                )
+            except Exception as exc:
+                failed.append(
+                    {
+                        "script_id": raw_sid,
+                        "video_id": vid,
+                        "error": str(exc),
+                    }
+                )
+
+        return {
+            "updated_count": len(updated),
+            "failed_count": len(failed),
+            "updated": updated,
+            "failed": failed,
+        }
 
 
 youtube_upload_service = YouTubeUploadService()

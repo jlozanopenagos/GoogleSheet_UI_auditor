@@ -56,6 +56,9 @@ class Settings(BaseModel):
     youtube_default_category_id: str = os.getenv("YOUTUBE_DEFAULT_CATEGORY_ID", "27")
     youtube_default_timezone: str = os.getenv("YOUTUBE_DEFAULT_TIMEZONE", "America/Bogota")
 
+    # External exercise JSON exports root (`D:\AI\output\exercise_exports`)
+    exercise_exports_dir: str = os.getenv("EXERCISE_EXPORTS_DIR", r"D:\AI\output\exercise_exports")
+
 
 settings = Settings()
 

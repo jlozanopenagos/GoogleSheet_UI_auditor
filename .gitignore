@@ -57,4 +57,9 @@ backend/data/social_media_outputs/
 backend/data/social_media_assets.json
 backend/input_images/
 
+# LingoVerse App Editorial & Reviewers Exports
+backend/data/lingoverse_reviewers.json
+backend/data/lingoverse_editorial.json
+backend/data/lingoverse_exports/
+
 

@@ -26,6 +26,11 @@ import {
   SocialMediaPreviewResult,
   SocialMediaDraftResult,
   SocialMediaAssetRecord,
+  LingoVerseEditorialResponse,
+  LingoVerseExportResult,
+  LingoVerseBatchExportResult,
+  YouTubeDiscoverUploadsResult,
+  YouTubeBackfillResult,
   ApiResponse,
 } from '../types';
 
@@ -438,4 +443,90 @@ export async function deleteSocialMediaAsset(assetId: string): Promise<void> {
   if (!resp.ok || !json.success) {
     throw new Error(json.detail || json.message || json.error || 'Failed deleting social media image.');
   }
+}
+
+export async function fetchLingoVerseEditorial(scriptId: string): Promise<LingoVerseEditorialResponse> {
+  const cleanId = scriptId.trim().toUpperCase();
+  const resp = await fetch(`${API_BASE}/lingoverse/editorial/${encodeURIComponent(cleanId)}`);
+  const json: ApiResponse<LingoVerseEditorialResponse> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || `Failed loading editorial state for ${cleanId}.`);
+  }
+  return json.data;
+}
+
+export async function saveLingoVerseEditorial(
+  scriptId: string,
+  payload: { sync_sheet?: boolean; title?: string; youtube_video_id?: string }
+): Promise<LingoVerseEditorialResponse> {
+  const cleanId = scriptId.trim().toUpperCase();
+  const resp = await fetch(`${API_BASE}/lingoverse/editorial/${encodeURIComponent(cleanId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json: ApiResponse<LingoVerseEditorialResponse> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || `Failed saving settings for ${cleanId}.`);
+  }
+  return json.data;
+}
+
+export async function exportForLingoVerse(scriptId: string): Promise<LingoVerseExportResult> {
+  const cleanId = scriptId.trim().toUpperCase();
+  const resp = await fetch(`${API_BASE}/lingoverse/export/${encodeURIComponent(cleanId)}`, {
+    method: 'POST',
+  });
+  const json: ApiResponse<LingoVerseExportResult> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || `Failed exporting ${cleanId}.`);
+  }
+  return json.data;
+}
+
+export async function batchExportForLingoVerse(scriptIds: string[]): Promise<LingoVerseBatchExportResult> {
+  const resp = await fetch(`${API_BASE}/lingoverse/batch-export`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ script_ids: scriptIds }),
+  });
+  const json: ApiResponse<LingoVerseBatchExportResult> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(json.detail || json.message || json.error || 'Failed batch exporting LingoVerse packages.');
+  }
+  return json.data;
+}
+
+export async function discoverYouTubeUploads(
+  language: string,
+  maxVideos = 200
+): Promise<YouTubeDiscoverUploadsResult> {
+  const cleanLang = language.trim().toLowerCase();
+  const resp = await fetch(
+    `${API_BASE}/youtube/discover-uploads/${encodeURIComponent(cleanLang)}?max_videos=${maxVideos}`
+  );
+  const json: ApiResponse<YouTubeDiscoverUploadsResult> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(
+      json.detail || json.message || json.error || `No se pudieron detectar videos para ${cleanLang}.`
+    );
+  }
+  return json.data;
+}
+
+export async function backfillYouTubeMetaToSheets(
+  items: { script_id: string; video_id: string; youtube_url?: string; publish_at?: string }[]
+): Promise<YouTubeBackfillResult> {
+  const resp = await fetch(`${API_BASE}/youtube/backfill-sheets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items }),
+  });
+  const json: ApiResponse<YouTubeBackfillResult> & { detail?: string } = await resp.json();
+  if (!resp.ok || !json.success || !json.data) {
+    throw new Error(
+      json.detail || json.message || json.error || 'No se pudieron guardar los IDs en Google Sheets.'
+    );
+  }
+  return json.data;
 }

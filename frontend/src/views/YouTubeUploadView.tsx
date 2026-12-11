@@ -12,7 +12,10 @@ import {
   Image as ImageIcon,
   RefreshCw,
   ShieldCheck,
+  PackageCheck,
 } from 'lucide-react';
+import { LingoVerseExportPanel } from '../components/LingoVerseExportPanel';
+import { YouTubeDiscoveryPanel } from '../components/YouTubeDiscoveryPanel';
 import {
   ActiveTab,
   ScriptRecord,
@@ -86,6 +89,8 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
   const [activeJob, setActiveJob] = useState<YouTubeUploadJob | null>(null);
   const [isStartingUpload, setIsStartingUpload] = useState(false);
   const [isRetryingThumb, setIsRetryingThumb] = useState(false);
+  const [subMode, setSubMode] = useState<'upload' | 'lingoverse'>('upload');
+  const [discoveryRefreshTick, setDiscoveryRefreshTick] = useState(0);
 
   const loadAuthStatus = async () => {
     setIsAuthLoading(true);
@@ -304,6 +309,37 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Sub-mode switch: YouTube uploader vs Exportar para LingoVerse app */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border bg-brand-surface px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSubMode('upload')}
+            className={`workspace-action workspace-action-small ${
+              subMode === 'upload' ? 'workspace-action-primary' : ''
+            }`}
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Subida a YouTube</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubMode('lingoverse')}
+            className={`workspace-action workspace-action-small ${
+              subMode === 'lingoverse' ? 'workspace-action-primary' : ''
+            }`}
+          >
+            <PackageCheck className="w-3.5 h-3.5" />
+            <span>Exportar para LingoVerse app</span>
+          </button>
+        </div>
+        <span className="text-xs text-brand-muted">
+          {subMode === 'upload'
+            ? 'Sube MP4 y miniatura desde Drive a los 4 canales'
+            : 'Enriquece *_exercise.json con youtubeVideoId y título del Short'}
+        </span>
+      </div>
+
       {/* 1. Google Drive & 4 YouTube Channel OAuth Connections */}
       <details id="upload-connections" className="rounded-xl border border-brand-border p-3" open={!relevantConnectionsReady}>
         <summary className="cursor-pointer px-1 py-1 text-sm font-semibold">
@@ -411,6 +447,30 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
         </div>
         </div>
       </details>
+
+      {/* Read-only YouTube uploaded videos detector & Sheets Col K/L backfill */}
+      <YouTubeDiscoveryPanel
+        authStatus={authStatus}
+        preferredLanguage={script?.language}
+        onBackfillComplete={() => {
+          setDiscoveryRefreshTick((n) => n + 1);
+          if (script?.ID) {
+            loadPreflight(script.ID);
+          }
+        }}
+        onError={onError}
+        onSuccess={onSuccess}
+      />
+
+      {subMode === 'lingoverse' ? (
+        <LingoVerseExportPanel
+          key={`lv-${discoveryRefreshTick}`}
+          script={script}
+          onError={onError}
+          onSuccess={onSuccess}
+        />
+      ) : (
+        <div className="space-y-6">
 
       {/* 2. Empty Script State */}
       {!script ? (
@@ -858,6 +918,8 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
           )}
         </div>
       ) : null}
+        </div>
+      )}
     </div>
   );
 };

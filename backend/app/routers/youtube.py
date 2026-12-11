@@ -17,6 +17,7 @@ from ..core.config import settings
 from ..core.routing import IdRoutingError, parse_and_route_id
 from ..models.schemas import (
     ApiResponse,
+    YouTubeBackfillRequest,
     YouTubeRetryThumbnailRequest,
     YouTubeUploadRequest,
 )
@@ -308,4 +309,58 @@ def list_youtube_upload_history() -> ApiResponse:
         success=True,
         message="YouTube upload history loaded.",
         data={"uploads": youtube_upload_service.list_upload_history()},
+    )
+
+
+@router.get("/discover-uploads/{language}", response_model=ApiResponse)
+def discover_youtube_uploads(
+    language: str = Path(..., description="english | french | spanish | italian"),
+    max_videos: int = Query(200, ge=1, le=500, description="Max uploaded videos to scan"),
+) -> ApiResponse:
+    """
+    Read-only scan of uploaded/scheduled videos on the connected YouTube channel for `language`,
+    cross-matched against all 4 Google Sheet tabs (`short_title`, `short_description`, `expression`, Col K).
+    """
+    try:
+        result = youtube_upload_service.discover_channel_uploads(
+            language=language,
+            max_videos=max_videos,
+        )
+        return ApiResponse(
+            success=True,
+            message=(
+                f"Detected {result['total_youtube_videos']} videos on YouTube; "
+                f"matched {result['matched_count']} to Google Sheets ({result['pending_sync_count']} pending)."
+            ),
+            data=result,
+        )
+    except (ValueError, YouTubeAuthError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except SheetServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    except Exception as exc:
+        logger.exception("Unexpected error discovering YouTube uploads for %s: %s", language, exc)
+        raise HTTPException(status_code=502, detail=f"YouTube discovery failed: {exc}")
+
+
+@router.post("/backfill-sheets", response_model=ApiResponse)
+def backfill_youtube_meta_to_sheets(payload: YouTubeBackfillRequest) -> ApiResponse:
+    """Writes discovered YouTube IDs and Shorts URLs into Google Sheets Columns K, L, and N."""
+    if not payload.items:
+        raise HTTPException(status_code=400, detail="Select at least one video match to save.")
+
+    res = youtube_upload_service.backfill_youtube_meta_to_sheets(
+        [item.model_dump() for item in payload.items]
+    )
+    if res["updated_count"] == 0 and res["failed_count"] > 0:
+        first_err = res["failed"][0].get("error", "Unknown error")
+        raise HTTPException(status_code=502, detail=f"Could not update Google Sheets: {first_err}")
+
+    return ApiResponse(
+        success=True,
+        message=(
+            f"Saved {res['updated_count']} YouTube ID(s) to Google Sheets Columns K & L"
+            + (f" ({res['failed_count']} failed)." if res["failed_count"] else ".")
+        ),
+        data=res,
     )

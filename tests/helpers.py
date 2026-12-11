@@ -22,6 +22,7 @@ def make_script_record(
     video_ready: bool = False,
     video_date: str = "",
     expression: str = "Break a leg",
+    youtube_video_id: str = "",
 ) -> ScriptRecord:
     return ScriptRecord(
         ID=cid,
@@ -34,6 +35,7 @@ def make_script_record(
         video_date=video_date,
         short_description=short_description,
         short_title=short_title,
+        youtube_video_id=youtube_video_id,
         language=language,
         video_type=video_type,
     )

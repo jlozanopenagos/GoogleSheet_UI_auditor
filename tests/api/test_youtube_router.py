@@ -129,3 +129,82 @@ def test_youtube_upload_and_job_status_endpoints(mock_fetch, mock_start, api_cli
 
     missing_job = api_client.get("/api/youtube/jobs/does-not-exist")
     assert missing_job.status_code == 404
+
+
+@patch("app.routers.youtube.youtube_upload_service.discover_channel_uploads")
+def test_youtube_discover_uploads_endpoint(mock_discover, api_client: TestClient):
+    mock_discover.return_value = {
+        "language": "english",
+        "channel_id": "UC_EN",
+        "channel_title": "Tito English",
+        "total_youtube_videos": 5,
+        "total_sheet_rows": 20,
+        "matched_count": 1,
+        "already_in_sheet_count": 0,
+        "pending_sync_count": 1,
+        "matches": [
+            {
+                "script_id": "EE01",
+                "language": "english",
+                "video_type": "expression",
+                "expression": "Break a leg",
+                "sheet_title": "The old theater lucky secret",
+                "video_id": "vx6LmScBjms",
+                "youtube_url": "https://www.youtube.com/shorts/vx6LmScBjms",
+                "youtube_title": "The old theater lucky secret",
+                "privacy_status": "public",
+                "publish_at": "",
+                "published_at": "2026-11-10T10:00:00Z",
+                "thumbnail_url": "",
+                "score": 0.98,
+                "confidence": "high",
+                "match_reason": "Exact title match (Col J)",
+                "already_in_sheet": False,
+            }
+        ],
+        "unmatched_videos": [],
+        "sheet_errors": [],
+    }
+
+    ok = api_client.get("/api/youtube/discover-uploads/english")
+    assert ok.status_code == 200
+    assert ok.json()["data"]["matched_count"] == 1
+    assert ok.json()["data"]["matches"][0]["video_id"] == "vx6LmScBjms"
+
+    mock_discover.side_effect = ValueError("Channel not connected")
+    bad = api_client.get("/api/youtube/discover-uploads/french")
+    assert bad.status_code == 400
+
+
+@patch("app.routers.youtube.youtube_upload_service.backfill_youtube_meta_to_sheets")
+def test_youtube_backfill_sheets_endpoint(mock_backfill, api_client: TestClient):
+    empty_resp = api_client.post("/api/youtube/backfill-sheets", json={"items": []})
+    assert empty_resp.status_code == 400
+
+    mock_backfill.return_value = {
+        "updated_count": 1,
+        "failed_count": 0,
+        "updated": [
+            {
+                "script_id": "EE01",
+                "video_id": "vx6LmScBjms",
+                "youtube_url": "https://www.youtube.com/shorts/vx6LmScBjms",
+            }
+        ],
+        "failed": [],
+    }
+
+    ok = api_client.post(
+        "/api/youtube/backfill-sheets",
+        json={
+            "items": [
+                {
+                    "script_id": "EE01",
+                    "video_id": "vx6LmScBjms",
+                    "youtube_url": "https://www.youtube.com/shorts/vx6LmScBjms",
+                }
+            ]
+        },
+    )
+    assert ok.status_code == 200
+    assert ok.json()["data"]["updated_count"] == 1

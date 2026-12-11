@@ -25,6 +25,8 @@ from app.routers.calendar import router as calendar_router
 from app.routers.youtube import router as youtube_router
 # pyrefly: ignore[missing-import]
 from app.routers.social_media import router as social_media_router
+# pyrefly: ignore[missing-import]
+from app.routers.lingoverse import router as lingoverse_router
 
 app = FastAPI(
     title="GoogleSheet UI Auditor API",
@@ -47,6 +49,7 @@ app.include_router(gemini_router)
 app.include_router(calendar_router)
 app.include_router(youtube_router)
 app.include_router(social_media_router)
+app.include_router(lingoverse_router)
 
 
 @app.get("/api/health")

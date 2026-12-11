@@ -21,6 +21,10 @@ class ScriptRecord(BaseModel):
     video_date: str = ""              # Column H
     short_description: str = ""       # Column I (YouTube Shorts SEO description)
     short_title: str = ""             # Column J (YouTube Shorts title)
+    youtube_video_id: str = ""        # Column K (YouTube providerVideoId e.g. vx6LmScBjms)
+    youtube_url: str = ""             # Column L (https://www.youtube.com/shorts/<ID>)
+    variant: str = ""                 # Column M (accent variant e.g. en-GB / en-US / es-ES / es-419)
+    scheduled_publish_at: str = ""    # Column N (planned/confirmed ISO-8601 publishAt with timezone)
     language: str = ""
     video_type: str = ""
     sheet_url: Optional[str] = None
@@ -190,6 +194,20 @@ class YouTubeRetryThumbnailRequest(BaseModel):
     thumbnail_file_id: str = Field(..., description="Google Drive thumbnail file ID")
 
 
+class YouTubeBackfillItem(BaseModel):
+    script_id: str = Field(..., description="Canonical ID (e.g. EE01)")
+    video_id: str = Field(..., description="YouTube Video ID (e.g. vx6LmScBjms)")
+    youtube_url: Optional[str] = ""
+    publish_at: Optional[str] = ""
+
+
+class YouTubeBackfillRequest(BaseModel):
+    items: List[YouTubeBackfillItem] = Field(
+        default_factory=list,
+        description="Matched or manually linked items to backfill into Google Sheets Columns K, L, N",
+    )
+
+
 class SocialDialogueTurn(BaseModel):
     speaker: str = Field(..., min_length=1, max_length=24, description="Dialogue speaker label e.g. A, B, Waiter")
     line: str = Field(..., min_length=1, max_length=400, description="Dialogue line in target language")
@@ -232,6 +250,20 @@ class SocialMediaGenerateContentRequest(BaseModel):
     )
     topic: str = ""
     script_id: str = ""
+
+
+class LingoVerseEditorialUpdateRequest(BaseModel):
+    sync_sheet: bool = False
+    title: Optional[str] = None
+    youtube_video_id: Optional[str] = None
+    youtube_url: Optional[str] = None
+
+
+class LingoVerseBatchExportRequest(BaseModel):
+    script_ids: List[str] = Field(
+        default_factory=list,
+        description="Canonical script IDs e.g. ['EE01', 'FF04']",
+    )
 
 
 class ApiResponse(BaseModel):
