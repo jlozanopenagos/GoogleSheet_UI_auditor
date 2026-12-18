@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { IdSearchBar } from './components/IdSearchBar';
 import { NotificationToast } from './components/NotificationToast';
+import { DemoWelcomeModal } from './components/DemoWelcomeModal';
+import { LocalOnlyActionModal } from './components/LocalOnlyActionModal';
 import { ScriptAuditorView } from './views/ScriptAuditorView';
 import { DescriptionCreationView } from './views/DescriptionCreationView';
 import { IdChecklistView } from './views/IdChecklistView';
@@ -10,6 +12,14 @@ import { YouTubeUploadView } from './views/YouTubeUploadView';
 import { SocialMediaView } from './views/SocialMediaView';
 import { ActiveTab, ScriptRecord } from './types';
 import { fetchScriptById } from './services/api';
+import {
+  DEMO_DEFAULT_SCRIPT_ID,
+  DEMO_WELCOME_SESSION_KEY,
+  DemoBlockedEvent,
+  IS_DEMO_MODE,
+  isDemoModeBlockedError,
+  subscribeDemoBlockedAction,
+} from './demo/config';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('script_auditor');
@@ -26,6 +36,37 @@ export const App: React.FC = () => {
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const [hasDraft, setHasDraft] = useState(false);
+  const [showDemoWelcome, setShowDemoWelcome] = useState<boolean>(() => {
+    if (!IS_DEMO_MODE) return false;
+    try {
+      return sessionStorage.getItem(DEMO_WELCOME_SESSION_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const [blockedDemoEvent, setBlockedDemoEvent] = useState<DemoBlockedEvent | null>(null);
+
+  useEffect(() => {
+    if (!IS_DEMO_MODE) return;
+    return subscribeDemoBlockedAction((evt) => {
+      setBlockedDemoEvent(evt);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!IS_DEMO_MODE) return;
+    handleSearch(DEMO_DEFAULT_SCRIPT_ID, 'script_auditor');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const dismissDemoWelcome = () => {
+    setShowDemoWelcome(false);
+    try {
+      sessionStorage.setItem(DEMO_WELCOME_SESSION_KEY, '1');
+    } catch {
+      // ignore storage failure
+    }
+  };
 
   useEffect(() => {
     if (!hasDraft) return;
@@ -64,6 +105,7 @@ export const App: React.FC = () => {
       });
       return true;
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return false;
       setNotification({
         type: 'error',
         message: err.message || `Could not find script ID '${id}'.`,
@@ -111,7 +153,15 @@ export const App: React.FC = () => {
         activeTab={activeTab}
         onTabChange={changeTab}
         currentScript={currentScript}
+        onOpenDemoInfo={IS_DEMO_MODE ? () => setShowDemoWelcome(true) : undefined}
       />
+
+      {IS_DEMO_MODE && (
+        <>
+          <DemoWelcomeModal open={showDemoWelcome} onClose={dismissDemoWelcome} />
+          <LocalOnlyActionModal event={blockedDemoEvent} onClose={() => setBlockedDemoEvent(null)} />
+        </>
+      )}
 
       {/* Main Content Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">

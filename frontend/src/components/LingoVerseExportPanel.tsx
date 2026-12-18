@@ -21,6 +21,7 @@ import {
   fetchLingoVerseEditorial,
   saveLingoVerseEditorial,
 } from '../services/api';
+import { IS_DEMO_MODE, isDemoModeBlockedError, triggerDemoBlockedAction } from '../demo/config';
 
 interface LingoVerseExportPanelProps {
   script: ScriptRecord | null;
@@ -93,6 +94,7 @@ export const LingoVerseExportPanel: React.FC<LingoVerseExportPanelProps> = ({
         onSuccess(`Datos de YouTube guardados para ${script.ID}.`);
       }
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Error guardando la ficha.');
     } finally {
       setIsSavingEditorial(false);
@@ -120,6 +122,7 @@ export const LingoVerseExportPanel: React.FC<LingoVerseExportPanelProps> = ({
         );
       }
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Error al exportar JSON.');
     } finally {
       setIsExporting(false);
@@ -143,6 +146,7 @@ export const LingoVerseExportPanel: React.FC<LingoVerseExportPanelProps> = ({
         `Lote completado: ${res.exported_count} exportado(s), ${res.draft_count} pendiente(s), ${res.error_count} error(es).`
       );
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Error ejecutando exportación por lotes.');
     } finally {
       setIsBatchExporting(false);
@@ -209,6 +213,12 @@ export const LingoVerseExportPanel: React.FC<LingoVerseExportPanelProps> = ({
                 <a
                   href={`/api/lingoverse/export/${encodeURIComponent(script.ID)}/download`}
                   download={`${exportResult.content_id}.json`}
+                  onClick={(e) => {
+                    if (IS_DEMO_MODE) {
+                      e.preventDefault();
+                      triggerDemoBlockedAction('lingoverse_export', script.ID);
+                    }
+                  }}
                   className="workspace-action workspace-action-primary workspace-action-small"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -237,7 +247,7 @@ export const LingoVerseExportPanel: React.FC<LingoVerseExportPanelProps> = ({
           {exportResult?.exported && (
             <div className="rounded-xl border border-brand-ready/40 bg-brand-ready/10 p-3 flex items-center gap-2 text-xs text-brand-ready font-semibold">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Exportado correctamente en: {exportResult.package_path}</span>
+              <span className="break-all">Exportado correctamente en: {exportResult.package_path}</span>
             </div>
           )}
 
@@ -376,6 +386,12 @@ export const LingoVerseExportPanel: React.FC<LingoVerseExportPanelProps> = ({
                 <a
                   href="/api/lingoverse/batch-export/download"
                   download="batch.json"
+                  onClick={(e) => {
+                    if (IS_DEMO_MODE) {
+                      e.preventDefault();
+                      triggerDemoBlockedAction('lingoverse_export', 'batch.json');
+                    }
+                  }}
                   className="workspace-action workspace-action-small"
                 >
                   <Download className="w-3.5 h-3.5" />

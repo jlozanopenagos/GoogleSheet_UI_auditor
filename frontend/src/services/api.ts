@@ -34,9 +34,27 @@ import {
   ApiResponse,
 } from '../types';
 
+import {
+  IS_DEMO_MODE,
+  triggerDemoBlockedAction,
+} from '../demo/config';
+import {
+  demoCheckCalendarId,
+  demoDiscoverYouTubeUploads,
+  demoFetchCalendarEntries,
+  demoFetchLingoVerseEditorial,
+  demoFetchMatrixCategory,
+  demoFetchScriptById,
+  demoFetchSocialMediaAssets,
+  demoFetchSocialMediaTemplatesStatus,
+  demoFetchYouTubeAuthStatus,
+  demoFetchYouTubePreflight,
+} from '../demo/demoApi';
+
 const API_BASE = '/api';
 
 export async function fetchScriptById(scriptId: string): Promise<ScriptRecord> {
+  if (IS_DEMO_MODE) return demoFetchScriptById(scriptId);
   const cleanId = scriptId.trim().toUpperCase();
   const resp = await fetch(`${API_BASE}/sheets/script/${encodeURIComponent(cleanId)}`);
   const json: ApiResponse<ScriptRecord> = await resp.json();
@@ -49,6 +67,7 @@ export async function fetchScriptById(scriptId: string): Promise<ScriptRecord> {
 }
 
 export async function updateScriptFields(payload: UpdateScriptPayload): Promise<any> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('save_script', payload.script_id);
   const resp = await fetch(`${API_BASE}/sheets/script/${encodeURIComponent(payload.script_id)}/update-script`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -64,6 +83,7 @@ export async function updateScriptFields(payload: UpdateScriptPayload): Promise<
 }
 
 export async function updateDescriptionField(payload: UpdateDescriptionPayload): Promise<any> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('save_description', payload.script_id);
   const resp = await fetch(`${API_BASE}/sheets/script/${encodeURIComponent(payload.script_id)}/update-description`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -79,6 +99,7 @@ export async function updateDescriptionField(payload: UpdateDescriptionPayload):
 }
 
 export async function updateTitleField(payload: UpdateTitlePayload): Promise<any> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('save_title', payload.script_id);
   const resp = await fetch(`${API_BASE}/sheets/script/${encodeURIComponent(payload.script_id)}/update-title`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -97,6 +118,7 @@ export async function updateTitleField(payload: UpdateTitlePayload): Promise<any
 }
 
 export async function generateGeminiDescription(payload: GeminiGeneratePayload): Promise<GeminiGenerateResult> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('gemini_description', payload.script_id);
   const resp = await fetch(`${API_BASE}/gemini/generate-description`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -112,6 +134,7 @@ export async function generateGeminiDescription(payload: GeminiGeneratePayload):
 }
 
 export async function generateGeminiTitle(payload: GeminiTitleGeneratePayload): Promise<GeminiTitleGenerateResult> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('gemini_title', payload.script_id);
   const resp = await fetch(`${API_BASE}/gemini/generate-title`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -127,6 +150,7 @@ export async function generateGeminiTitle(payload: GeminiTitleGeneratePayload): 
 }
 
 export async function doctorScriptWithGemini(payload: DoctorScriptPayload): Promise<DoctorScriptResult> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('gemini_doctor', payload.script_id);
   const resp = await fetch(`${API_BASE}/gemini/doctor-script`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -142,6 +166,7 @@ export async function doctorScriptWithGemini(payload: DoctorScriptPayload): Prom
 }
 
 export async function fetchMatrixCategory(language: string, videoType: string): Promise<MatrixCategoryData> {
+  if (IS_DEMO_MODE) return demoFetchMatrixCategory(language, videoType);
   const resp = await fetch(`${API_BASE}/sheets/matrix/${encodeURIComponent(language.toLowerCase())}/${encodeURIComponent(videoType.toLowerCase())}`);
   const json: ApiResponse<MatrixCategoryData> = await resp.json();
 
@@ -153,6 +178,7 @@ export async function fetchMatrixCategory(language: string, videoType: string): 
 }
 
 export async function batchUpdateReady(payload: BatchUpdateReadyPayload): Promise<any> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('batch_ready', `${payload.language} / ${payload.video_type}`);
   const resp = await fetch(`${API_BASE}/sheets/matrix/batch-update-ready`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -171,6 +197,7 @@ export async function fetchCalendarEntries(
   month?: string,
   language?: string
 ): Promise<CalendarEntriesData> {
+  if (IS_DEMO_MODE) return demoFetchCalendarEntries(month, language);
   const params = new URLSearchParams();
   if (month) params.set('month', month);
   if (language && language !== 'all') params.set('language', language);
@@ -189,6 +216,7 @@ export async function checkCalendarId(
   scriptId: string,
   launchDate: string
 ): Promise<CalendarPreflightResult> {
+  if (IS_DEMO_MODE) return demoCheckCalendarId(scriptId, launchDate);
   const resp = await fetch(`${API_BASE}/calendar/check`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -206,6 +234,7 @@ export async function checkCalendarId(
 export async function scheduleCalendarId(
   payload: CalendarSchedulePayload
 ): Promise<ApiResponse<CalendarScheduleResult>> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('calendar_schedule', payload.script_id);
   const resp = await fetch(`${API_BASE}/calendar/schedule`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -224,6 +253,7 @@ export async function scheduleCalendarId(
 }
 
 export async function unscheduleCalendarId(scriptId: string): Promise<any> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('calendar_unschedule', scriptId);
   const cleanId = scriptId.trim().toUpperCase();
   const resp = await fetch(`${API_BASE}/calendar/entries/${encodeURIComponent(cleanId)}`, {
     method: 'DELETE',
@@ -247,6 +277,7 @@ export async function syncCalendarFromSheets(
     errors: string[];
   }
 > {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('calendar_sync', month || undefined);
   const params = new URLSearchParams();
   if (month) params.set('month', month);
   if (language && language !== 'all') params.set('language', language);
@@ -263,6 +294,7 @@ export async function syncCalendarFromSheets(
 }
 
 export async function fetchYouTubeAuthStatus(): Promise<YouTubeAuthStatusData> {
+  if (IS_DEMO_MODE) return demoFetchYouTubeAuthStatus();
   const resp = await fetch(`${API_BASE}/youtube/auth/status`);
   const json: ApiResponse<YouTubeAuthStatusData> & { detail?: string } = await resp.json();
   if (!resp.ok || !json.success || !json.data) {
@@ -272,6 +304,7 @@ export async function fetchYouTubeAuthStatus(): Promise<YouTubeAuthStatusData> {
 }
 
 export async function startYouTubeOAuth(target: string): Promise<{ auth_url: string; state: string; target: string }> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('youtube_oauth', target);
   const resp = await fetch(`${API_BASE}/youtube/auth/start/${encodeURIComponent(target)}`, {
     method: 'POST',
   });
@@ -283,6 +316,7 @@ export async function startYouTubeOAuth(target: string): Promise<{ auth_url: str
 }
 
 export async function disconnectYouTubeTarget(target: string): Promise<void> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('youtube_oauth', target);
   const resp = await fetch(`${API_BASE}/youtube/auth/${encodeURIComponent(target)}`, {
     method: 'DELETE',
   });
@@ -293,6 +327,7 @@ export async function disconnectYouTubeTarget(target: string): Promise<void> {
 }
 
 export async function fetchYouTubePreflight(scriptId: string): Promise<YouTubePreflightData> {
+  if (IS_DEMO_MODE) return demoFetchYouTubePreflight(scriptId);
   const cleanId = scriptId.trim().toUpperCase();
   const resp = await fetch(`${API_BASE}/youtube/preflight/${encodeURIComponent(cleanId)}`);
   const json: ApiResponse<YouTubePreflightData> & { detail?: string } = await resp.json();
@@ -303,6 +338,7 @@ export async function fetchYouTubePreflight(scriptId: string): Promise<YouTubePr
 }
 
 export async function startYouTubeUpload(payload: YouTubeUploadPayload): Promise<YouTubeUploadJob> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('youtube_upload', payload.script_id);
   const resp = await fetch(`${API_BASE}/youtube/upload`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -319,6 +355,7 @@ export async function startYouTubeUpload(payload: YouTubeUploadPayload): Promise
 }
 
 export async function fetchYouTubeJob(jobId: string): Promise<YouTubeUploadJob> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('youtube_upload', jobId);
   const resp = await fetch(`${API_BASE}/youtube/jobs/${encodeURIComponent(jobId)}`);
   const json: ApiResponse<YouTubeUploadJob> & { detail?: string } = await resp.json();
   if (!resp.ok || !json.success || !json.data) {
@@ -332,6 +369,7 @@ export async function retryYouTubeThumbnail(payload: {
   video_id: string;
   thumbnail_file_id: string;
 }): Promise<any> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('youtube_upload', payload.script_id);
   const resp = await fetch(`${API_BASE}/youtube/retry-thumbnail`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -345,6 +383,7 @@ export async function retryYouTubeThumbnail(payload: {
 }
 
 export async function fetchSocialMediaTemplatesStatus(): Promise<SocialMediaTemplateMatrixData> {
+  if (IS_DEMO_MODE) return demoFetchSocialMediaTemplatesStatus();
   const resp = await fetch(`${API_BASE}/social-media/templates/status`);
   const json: ApiResponse<SocialMediaTemplateMatrixData> & { detail?: string } = await resp.json();
   if (!resp.ok || !json.success || !json.data) {
@@ -358,6 +397,7 @@ export async function uploadSocialMediaTemplate(
   category: SocialMediaCategory,
   file: File
 ): Promise<{ filename: string; width: number; height: number; exists: boolean }> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('social_upload_template', `${languageVariant} / ${category}`);
   const form = new FormData();
   form.append('file', file);
   const resp = await fetch(
@@ -377,6 +417,7 @@ export async function generateSocialMediaContent(payload: {
   topic?: string;
   script_id?: string;
 }): Promise<SocialMediaDraftResult> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('social_generate', payload.script_id || payload.category);
   const resp = await fetch(`${API_BASE}/social-media/generate-content`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -392,6 +433,7 @@ export async function generateSocialMediaContent(payload: {
 export async function previewSocialMediaImage(
   payload: SocialMediaContentPayload
 ): Promise<SocialMediaPreviewResult> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('social_generate', payload.script_id || payload.category);
   const resp = await fetch(`${API_BASE}/social-media/preview`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -407,6 +449,7 @@ export async function previewSocialMediaImage(
 export async function renderSocialMediaImage(
   payload: SocialMediaContentPayload
 ): Promise<SocialMediaAssetRecord> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('social_generate', payload.script_id || payload.category);
   const resp = await fetch(`${API_BASE}/social-media/render`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -423,6 +466,7 @@ export async function fetchSocialMediaAssets(params?: {
   language_variant?: SocialMediaLanguageVariant;
   category?: SocialMediaCategory;
 }): Promise<{ assets: SocialMediaAssetRecord[] }> {
+  if (IS_DEMO_MODE) return demoFetchSocialMediaAssets(params);
   const qs = new URLSearchParams();
   if (params?.language_variant) qs.set('language_variant', params.language_variant);
   if (params?.category) qs.set('category', params.category);
@@ -436,6 +480,7 @@ export async function fetchSocialMediaAssets(params?: {
 }
 
 export async function deleteSocialMediaAsset(assetId: string): Promise<void> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('social_delete', assetId);
   const resp = await fetch(`${API_BASE}/social-media/assets/${encodeURIComponent(assetId)}`, {
     method: 'DELETE',
   });
@@ -446,6 +491,7 @@ export async function deleteSocialMediaAsset(assetId: string): Promise<void> {
 }
 
 export async function fetchLingoVerseEditorial(scriptId: string): Promise<LingoVerseEditorialResponse> {
+  if (IS_DEMO_MODE) return demoFetchLingoVerseEditorial(scriptId);
   const cleanId = scriptId.trim().toUpperCase();
   const resp = await fetch(`${API_BASE}/lingoverse/editorial/${encodeURIComponent(cleanId)}`);
   const json: ApiResponse<LingoVerseEditorialResponse> & { detail?: string } = await resp.json();
@@ -459,6 +505,7 @@ export async function saveLingoVerseEditorial(
   scriptId: string,
   payload: { sync_sheet?: boolean; title?: string; youtube_video_id?: string }
 ): Promise<LingoVerseEditorialResponse> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('lingoverse_save', scriptId);
   const cleanId = scriptId.trim().toUpperCase();
   const resp = await fetch(`${API_BASE}/lingoverse/editorial/${encodeURIComponent(cleanId)}`, {
     method: 'PUT',
@@ -473,6 +520,7 @@ export async function saveLingoVerseEditorial(
 }
 
 export async function exportForLingoVerse(scriptId: string): Promise<LingoVerseExportResult> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('lingoverse_export', scriptId);
   const cleanId = scriptId.trim().toUpperCase();
   const resp = await fetch(`${API_BASE}/lingoverse/export/${encodeURIComponent(cleanId)}`, {
     method: 'POST',
@@ -485,6 +533,7 @@ export async function exportForLingoVerse(scriptId: string): Promise<LingoVerseE
 }
 
 export async function batchExportForLingoVerse(scriptIds: string[]): Promise<LingoVerseBatchExportResult> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('lingoverse_export', `${scriptIds.length} IDs`);
   const resp = await fetch(`${API_BASE}/lingoverse/batch-export`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -501,6 +550,7 @@ export async function discoverYouTubeUploads(
   language: string,
   maxVideos = 200
 ): Promise<YouTubeDiscoverUploadsResult> {
+  if (IS_DEMO_MODE) return demoDiscoverYouTubeUploads(language);
   const cleanLang = language.trim().toLowerCase();
   const resp = await fetch(
     `${API_BASE}/youtube/discover-uploads/${encodeURIComponent(cleanLang)}?max_videos=${maxVideos}`
@@ -517,6 +567,7 @@ export async function discoverYouTubeUploads(
 export async function backfillYouTubeMetaToSheets(
   items: { script_id: string; video_id: string; youtube_url?: string; publish_at?: string }[]
 ): Promise<YouTubeBackfillResult> {
+  if (IS_DEMO_MODE) triggerDemoBlockedAction('youtube_backfill', `${items.length} item(s)`);
   const resp = await fetch(`${API_BASE}/youtube/backfill-sheets`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

@@ -50,8 +50,8 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onTab
   const ActiveIcon = (TABS.find((tab) => tab.id === activeTab) ?? TABS[0]).icon;
 
   return (
-    <nav aria-label="Application Tabs" className="min-w-0 w-full sm:w-auto sm:max-w-full">
-      <div className="workspace-nav-picker relative sm:hidden" data-section={activeTab}>
+    <nav aria-label="Application Tabs" className="min-w-0 w-full md:w-auto md:max-w-full">
+      <div className="workspace-nav-picker relative md:hidden" data-section={activeTab}>
         <ActiveIcon className="workspace-nav-picker-icon size-4" aria-hidden="true" />
         <select
           aria-label="Go to section"
@@ -63,7 +63,7 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({ activeTab, onTab
         </select>
         <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-brand-muted" aria-hidden="true" />
       </div>
-      <div className="workspace-nav-rail hidden overflow-x-auto sm:flex">
+      <div className="workspace-nav-rail hidden overflow-x-auto md:flex md:justify-between xl:justify-start">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}

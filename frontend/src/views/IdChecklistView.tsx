@@ -173,7 +173,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
   return (
     <div className="flex flex-col gap-6">
       {/* Top Controls: Language & Format Pickers */}
-      <div className="checklist-controls border rounded-2xl p-5 flex flex-col gap-4">
+      <div className="checklist-controls border rounded-2xl p-3.5 sm:p-5 flex flex-col gap-4">
         {/* Row 1: Language Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border/60 pb-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -407,7 +407,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
       )}
 
       {/* Main Bingo Matrix Grid */}
-      <div className="bg-brand-surface/50 border border-brand-border rounded-2xl p-6 min-h-[300px]">
+      <div className="bg-brand-surface/50 border border-brand-border rounded-2xl p-3 sm:p-6 min-h-[300px]">
         {isLoading ? (
           <div role="status" className="flex flex-col items-center justify-center p-8 text-center">
             <RefreshCw className="w-8 h-8 text-brand-accent animate-spin mb-3" />
@@ -431,7 +431,7 @@ export const IdChecklistView: React.FC<IdChecklistViewProps> = ({
             <p className="text-xs text-brand-text/50 mt-1">Try clearing the search query or switching filters</p>
           </div>
         ) : (
-          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2.5">
+          <div className="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12 gap-2 sm:gap-2.5">
             {filteredItems.map((item) => {
               const isSelected = activeTileId === item.id;
 

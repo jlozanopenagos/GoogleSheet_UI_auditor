@@ -16,6 +16,7 @@ import {
   YouTubeUnmatchedVideo,
 } from '../types';
 import { backfillYouTubeMetaToSheets, discoverYouTubeUploads } from '../services/api';
+import { isDemoModeBlockedError } from '../demo/config';
 
 interface YouTubeDiscoveryPanelProps {
   authStatus: YouTubeAuthStatusData | null;
@@ -168,6 +169,7 @@ export const YouTubeDiscoveryPanel: React.FC<YouTubeDiscoveryPanelProps> = ({
         onBackfillComplete();
       }
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Error guardando coincidencias en Google Sheets.');
     } finally {
       setIsSaving(false);
@@ -231,6 +233,7 @@ export const YouTubeDiscoveryPanel: React.FC<YouTubeDiscoveryPanelProps> = ({
         if (onBackfillComplete) onBackfillComplete();
       }
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || `No se pudo vincular ${rawSid}.`);
     } finally {
       setSavingManualVideoId(null);
@@ -355,34 +358,36 @@ export const YouTubeDiscoveryPanel: React.FC<YouTubeDiscoveryPanelProps> = ({
                   </button>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-brand-border">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-brand-card text-brand-text/80 border-b border-brand-border">
-                      <tr>
-                        <th className="p-2.5 w-8">Sel</th>
-                        <th className="p-2.5">ID Guion</th>
-                        <th className="p-2.5">Video YouTube</th>
-                        <th className="p-2.5">Coincidencia</th>
-                        <th className="p-2.5">Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-brand-border bg-brand-surface/50">
-                      {scanResult.matches.map((m) => {
-                        const effectiveId = getEffectiveScriptId(m);
-                        const isOverridden =
-                          overrideIdByVideo[m.video_id] !== undefined &&
-                          effectiveId !== m.script_id;
-                        return (
-                          <tr key={m.video_id} className="hover:bg-brand-card/40">
-                            <td className="p-2.5 align-top">
-                              <input
-                                type="checkbox"
-                                aria-label={`Seleccionar ${effectiveId || m.video_id}`}
-                                checked={Boolean(selectedMap[m.video_id])}
-                                onChange={(e) => toggleSelect(m.video_id, e.target.checked)}
-                              />
-                            </td>
-                            <td className="p-2.5 align-top">
+                <div className="rounded-xl border border-brand-border overflow-hidden">
+                  <div className="hidden md:grid md:grid-cols-[2.25rem_8.5rem_minmax(0,1fr)_11rem_7rem] gap-3 bg-brand-card px-3 py-2 text-xs font-semibold text-brand-text/80 border-b border-brand-border">
+                    <div>Sel</div>
+                    <div>ID Guion</div>
+                    <div>Video YouTube</div>
+                    <div>Coincidencia</div>
+                    <div>Estado</div>
+                  </div>
+                  <div className="divide-y divide-brand-border bg-brand-surface/50">
+                    {scanResult.matches.map((m) => {
+                      const effectiveId = getEffectiveScriptId(m);
+                      const isOverridden =
+                        overrideIdByVideo[m.video_id] !== undefined &&
+                        effectiveId !== m.script_id;
+                      return (
+                        <div
+                          key={m.video_id}
+                          className="grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[2.25rem_8.5rem_minmax(0,1fr)_11rem_7rem] gap-2.5 md:gap-3 p-3 text-xs hover:bg-brand-card/40 items-start"
+                        >
+                          <div className="col-start-1 row-start-1 pt-1 md:pt-0.5">
+                            <input
+                              type="checkbox"
+                              aria-label={`Seleccionar ${effectiveId || m.video_id}`}
+                              checked={Boolean(selectedMap[m.video_id])}
+                              onChange={(e) => toggleSelect(m.video_id, e.target.checked)}
+                            />
+                          </div>
+
+                          <div className="col-start-2 row-start-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 md:block">
                               <input
                                 type="text"
                                 aria-label={`ID local para ${m.video_id}`}
@@ -393,19 +398,21 @@ export const YouTubeDiscoveryPanel: React.FC<YouTubeDiscoveryPanelProps> = ({
                                 className="w-24 px-2 py-1 rounded bg-brand-input border border-brand-border text-xs font-bold mono-font text-brand-accent focus:outline-none focus:border-brand-accent"
                               />
                               {isOverridden ? (
-                                <div className="text-[11px] text-brand-warning mt-0.5">
+                                <div className="text-[11px] text-brand-warning md:mt-0.5">
                                   Corregido (era {m.script_id})
                                 </div>
                               ) : (
                                 m.expression && (
-                                  <div className="text-[11px] text-brand-muted truncate max-w-[160px] mt-0.5">
+                                  <div className="text-[11px] text-brand-muted truncate max-w-full md:mt-0.5">
                                     {m.expression}
                                   </div>
                                 )
                               )}
-                            </td>
-                          <td className="p-2.5 align-top">
-                            <div className="font-semibold text-brand-text">
+                            </div>
+                          </div>
+
+                          <div className="col-span-3 md:col-span-1 md:col-start-3 md:row-start-1 min-w-0">
+                            <div className="font-semibold text-brand-text break-words">
                               {m.youtube_title || '(Sin título)'}
                             </div>
                             <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-brand-muted">
@@ -424,8 +431,9 @@ export const YouTubeDiscoveryPanel: React.FC<YouTubeDiscoveryPanelProps> = ({
                                 </span>
                               )}
                             </div>
-                          </td>
-                          <td className="p-2.5 align-top">
+                          </div>
+
+                          <div className="col-span-3 md:col-span-1 md:col-start-4 md:row-start-1 min-w-0">
                             <span
                               className={`inline-block px-2 py-0.5 rounded-md font-semibold text-[10px] mr-1.5 ${
                                 m.confidence === 'high'
@@ -435,9 +443,10 @@ export const YouTubeDiscoveryPanel: React.FC<YouTubeDiscoveryPanelProps> = ({
                             >
                               {m.confidence === 'high' ? 'Alta' : 'Media'} ({Math.round(m.score * 100)}%)
                             </span>
-                            <div className="text-[11px] text-brand-muted mt-0.5">{m.match_reason}</div>
-                          </td>
-                          <td className="p-2.5 align-top">
+                            <div className="text-[11px] text-brand-muted mt-0.5 break-words">{m.match_reason}</div>
+                          </div>
+
+                          <div className="col-start-3 row-start-1 justify-self-end md:col-start-5 md:row-start-1 md:justify-self-start">
                             {m.already_in_sheet ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-ready/15 text-brand-ready font-semibold">
                                 <CheckCircle2 className="w-3 h-3" />
@@ -448,12 +457,11 @@ export const YouTubeDiscoveryPanel: React.FC<YouTubeDiscoveryPanelProps> = ({
                                 <span>Pendiente</span>
                               </span>
                             )}
-                          </td>
-                        </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}

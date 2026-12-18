@@ -29,6 +29,8 @@ wheels/
 # Frontend (Node / Vite)
 frontend/node_modules/
 frontend/.vite/
+frontend/dist-pages/
+frontend/dist/demo/
 *.local
 
 # Allow compiled production frontend bundle for zero-dependency deployment

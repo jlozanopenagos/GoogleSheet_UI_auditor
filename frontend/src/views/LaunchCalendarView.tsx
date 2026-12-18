@@ -29,6 +29,7 @@ import {
   syncCalendarFromSheets,
   unscheduleCalendarId,
 } from '../services/api';
+import { isDemoModeBlockedError } from '../demo/config';
 
 const LANGUAGE_ORDER = ['english', 'french', 'spanish', 'italian'] as const;
 const TYPE_ORDER = ['fun_facts', 'expression', 'game', 'roleplay'] as const;
@@ -285,6 +286,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
         onSuccess(`Synced from Google Sheets: ${data.synced_added} new entry(s) imported.`);
       }
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Failed to sync Launch Calendar from Google Sheets.');
     } finally {
       setIsSyncingSheets(false);
@@ -377,6 +379,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
       setScheduledHighlight({ date: targetDate, id: clean });
       onCalendarChanged?.();
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || `Failed to schedule ${clean}.`);
     } finally {
       setIsScheduling(false);
@@ -390,6 +393,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
       await loadCalendar();
       onCalendarChanged?.();
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || `Failed to remove ${entry.id}.`);
     }
   };
@@ -616,7 +620,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
               <summary className="cursor-pointer rounded px-2 py-1.5 text-brand-text hover:bg-brand-card">
                 {isSyncingSheets ? 'Syncing…' : 'Sheet actions'}
               </summary>
-              <div className="absolute right-0 z-30 mt-1 w-44 rounded-lg border border-brand-border bg-brand-surface p-1">
+              <div className="absolute left-0 sm:left-auto sm:right-0 z-30 mt-1 w-44 rounded-lg border border-brand-border bg-brand-surface p-1">
                 <button type="button" onClick={handleSyncFromSheets} disabled={isSyncingSheets || isLoadingEntries} className="workspace-action workspace-action-utility workspace-action-small workspace-action-menu w-full">Sync from Sheets</button>
                 <button type="button" onClick={loadCalendar} disabled={isLoadingEntries} className="workspace-action workspace-action-utility workspace-action-small workspace-action-menu w-full">Refresh</button>
               </div>
@@ -917,7 +921,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
       <section hidden={calendarLoadFailed} aria-label={viewMode === 'month' ? 'Month calendar' : 'Week calendar'} className="rounded-xl border border-brand-border bg-brand-surface">
         <div aria-hidden="true" className={`grid-cols-7 border-b border-brand-border ${viewMode === 'week' ? 'hidden lg:grid' : 'grid'}`}>
           {WEEKDAYS.map((day) => (
-            <div key={day} className="py-2 text-center text-xs font-semibold text-brand-text/80">{day}</div>
+            <div key={day} className="py-1.5 sm:py-2 px-0.5 text-center text-[11px] sm:text-xs font-semibold text-brand-text/80 truncate">{day}</div>
           ))}
         </div>
         <div className={`grid gap-px bg-brand-border ${viewMode === 'month' ? 'grid-cols-7' : 'grid-cols-1 lg:grid-cols-7'}`}>
@@ -930,7 +934,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
             return (
               <div
                 key={iso}
-                className={`group/day min-w-0 ${monthMode ? 'min-h-[76px] sm:min-h-[92px]' : 'lg:min-h-[140px]'} ${!inCurrentMonth ? 'bg-brand-dark' : isToday ? 'calendar-today' : dayItems.length > 0 ? 'calendar-occupied' : 'bg-brand-surface'}`}
+                className={`group/day min-w-0 ${monthMode ? 'min-h-[64px] sm:min-h-[92px]' : 'lg:min-h-[140px]'} ${!inCurrentMonth ? 'bg-brand-dark' : isToday ? 'calendar-today' : dayItems.length > 0 ? 'calendar-occupied' : 'bg-brand-surface'}`}
               >
                 <div className="relative">
                   {scheduledHighlight?.date === iso && dayItems.some((item) => item.id === scheduledHighlight.id) && (
@@ -949,21 +953,22 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                       setSelectedIsoDate(iso);
                       setInspectedIsoDate(iso);
                     }}
-                    className={`flex w-full flex-col items-stretch justify-start text-left hover:bg-brand-card ${monthMode ? 'min-h-[76px] px-1.5 pb-2 pt-1.5 sm:min-h-[92px] sm:px-3' : 'px-3 py-2'} ${inCurrentMonth ? 'text-brand-text' : 'text-brand-text/60'}`}
+                    className={`flex w-full flex-col items-stretch justify-start text-left hover:bg-brand-card ${monthMode ? 'min-h-[64px] px-1 pb-1.5 pt-1 sm:min-h-[92px] sm:px-3 sm:pb-2 sm:pt-1.5' : 'px-3 py-2'} ${inCurrentMonth ? 'text-brand-text' : 'text-brand-text/60'}`}
                   >
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pr-1 sm:pr-6">
-                      <span className={`inline-grid h-6 min-w-6 place-items-center rounded-md px-1 text-sm font-semibold tabular-nums ${isToday ? 'bg-brand-card text-brand-accent ring-1 ring-brand-accent/60' : ''}`}>
+                      <span className={`inline-grid h-5 min-w-5 sm:h-6 sm:min-w-6 place-items-center rounded-md px-1 text-xs sm:text-sm font-semibold tabular-nums ${isToday ? 'bg-brand-card text-brand-accent ring-1 ring-brand-accent/60' : ''}`}>
                         {date.getDate()}
                       </span>
                       {!monthMode && <span className="text-sm font-semibold lg:hidden">{dateLabel}</span>}
                       {dayItems.length > 0 && <span className="text-[11px] font-semibold tabular-nums text-brand-text/80">{dayItems.length}<span className="hidden xl:inline"> {dayItems.length === 1 ? 'Short' : 'Shorts'}</span></span>}
                     </span>
                     {monthMode && (
-                      <span className="mt-1 grid grid-cols-2 gap-0.5 sm:gap-1">
+                      <span className="mt-1 flex flex-wrap items-center gap-1 sm:grid sm:grid-cols-2 sm:gap-1">
                         {groupDayEntriesByLanguage(dayItems).map(({ lang, meta, items }) => (
-                          <span key={lang} data-testid={`day-${iso}-lang-${meta.code}`} title={`${meta.label}: ${items.length} ${items.length === 1 ? 'Short' : 'Shorts'}`} className={`flex min-w-0 items-center justify-center gap-1 rounded px-0.5 py-0.5 text-[10px] font-semibold leading-none sm:justify-between sm:px-1.5 sm:text-[11px] ${meta.rowClass} ${meta.codeClass}`}>
+                          <span key={lang} data-testid={`day-${iso}-lang-${meta.code}`} title={`${meta.label}: ${items.length} ${items.length === 1 ? 'Short' : 'Shorts'}`} className={`flex min-w-0 items-center justify-center gap-1 rounded p-0.5 text-[10px] font-semibold leading-none sm:justify-between sm:px-1.5 sm:py-0.5 sm:text-[11px] ${meta.rowClass} ${meta.codeClass}`}>
+                            <span aria-hidden="true" className={`h-2 w-2 rounded-full sm:hidden ${meta.dotClass}`} />
                             <span className="hidden sm:inline">{meta.code}</span>
-                            <span className="tabular-nums">{items.length}</span>
+                            <span className="hidden sm:inline tabular-nums">{items.length}</span>
                           </span>
                         ))}
                       </span>
@@ -1041,7 +1046,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
       {/* Centered Click-to-Inspect Day Detail Pop-up Modal */}
       {inspectedIsoDate && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 motion-appear"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 motion-appear"
           onClick={() => setInspectedIsoDate(null)}
         >
           <div
@@ -1050,7 +1055,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
             aria-modal="true"
             aria-label={`Day details for ${formatShortDateLabel(inspectedIsoDate)}`}
             onClick={(e) => e.stopPropagation()}
-            className="motion-detail w-full max-w-3xl max-h-[85vh] overflow-y-auto bg-brand-surface border border-brand-border rounded-2xl p-5 flex flex-col gap-4"
+            className="motion-detail w-full max-w-3xl max-h-[92dvh] sm:max-h-[85vh] overflow-y-auto bg-brand-surface border border-brand-border rounded-2xl p-3.5 sm:p-5 flex flex-col gap-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border/60 pb-3">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1062,7 +1067,7 @@ export const LaunchCalendarView: React.FC<LaunchCalendarViewProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {

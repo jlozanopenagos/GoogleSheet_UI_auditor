@@ -4,6 +4,15 @@ A standalone, high-performance web studio engineered for rapid script auditing, 
 
 ---
 
+## Live Interactive Portfolio Demo (GitHub Pages)
+
+* **Live URL:** https://jlozanopenagos.github.io/GoogleSheet_UI_auditor/
+* **What runs online:** An interactive, read-only snapshot (`frontend/public/demo/`) containing **16 real curated Shorts** across English, French, Italian, and Spanish (`EE01`, `EG01`, `ER01`, `EF01`, `FE01`, `FG01`, `FR01`, `FF04`, `IE01`, `IG01`, `IR01`, `IF01`, `SE01`, `SG27`, `SR01`, `SF01`), 4-state Bingo matrix views, dynamic release calendar inspection & preflight cadence checks, YouTube channel/thumbnail previews, Social Media Studio gallery, and LingoVerse export JSON previews.
+* **What remains local-only:** Actions requiring live Google Apps Script writes, Gemini AI generation, Google Drive/YouTube OAuth 2.0 uploads, Pillow card rendering, or local JSON disk exports display a clear informational modal pointing to the [Quick Start](#-quick-start-any-windows-11-pc-or-tablet) instructions below.
+* **GitHub Pages setup:** In your GitHub repository go to **Settings → Pages → Build and deployment → Source: GitHub Actions**. Every push to `main` runs `.github/workflows/deploy-pages.yml`.
+
+---
+
 The auditor handles editorial script review, Short titles (Column J), Gemini SEO descriptions (Column I), readiness tracking, and release planning. Shorts Studio in the separate `shorts_automation` repository handles voice, image, thumbnail, and video production. Both tools connect to the same 16 Google Sheets, while `GoogleSheet_UI_auditor` runs through its own **standalone Google Apps Script Web App** completely isolated from `shorts_automation`.
 
 ## Key Features

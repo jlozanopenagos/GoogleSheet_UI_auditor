@@ -32,6 +32,7 @@ import {
   startYouTubeOAuth,
   startYouTubeUpload,
 } from '../services/api';
+import { isDemoModeBlockedError } from '../demo/config';
 
 interface YouTubeUploadViewProps {
   script: ScriptRecord | null;
@@ -181,6 +182,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
           onError(updated.error || 'YouTube upload failed.');
         }
       } catch (err: any) {
+        if (isDemoModeBlockedError(err)) return;
         onError(err.message || 'Failed polling upload job status.');
       }
     }, 1500);
@@ -197,6 +199,10 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
         setConnectingTarget(null);
       }
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) {
+        setConnectingTarget(null);
+        return;
+      }
       setConnectingTarget(null);
       onError(err.message || `Could not start OAuth for ${target}.`);
     }
@@ -209,6 +215,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
       await loadAuthStatus();
       if (script?.ID) await loadPreflight(script.ID);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || `Failed to disconnect ${target}.`);
     }
   };
@@ -278,6 +285,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
       });
       setActiveJob(job);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Failed to start YouTube upload.');
     } finally {
       setIsStartingUpload(false);
@@ -301,6 +309,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
       });
       onSuccess(`Custom thumbnail applied to ${activeJob.video_id}.`);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Failed to apply custom thumbnail.');
     } finally {
       setIsRetryingThumb(false);
@@ -373,14 +382,14 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
             <div>
               <p className="font-semibold">Google Cloud OAuth credentials not found yet</p>
               <p className="text-brand-warning/85 mt-0.5">
-                Place your downloaded OAuth file at <span className="mono-font">{authStatus.client_secret_path}</span> (see{' '}
+                Place your downloaded OAuth file at <span className="mono-font break-all">{authStatus.client_secret_path}</span> (see{' '}
                 <span className="mono-font">backend/credentials/README.md</span> for setup steps).
               </p>
             </div>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
           {TARGET_LABELS.map((item) => {
             const st = authStatus?.targets?.[item.id];
             const connected = Boolean(st?.connected);
@@ -549,7 +558,7 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
           {/* Preflight Checklist */}
           <div className="border-t border-brand-border pt-4 space-y-4">
             <h3 className="text-sm font-bold text-brand-text">Preflight Checks</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 text-xs">
               <div className={`p-3 rounded-xl border ${channelConnected ? 'bg-brand-ready/10 border-brand-ready/30 text-brand-ready' : 'bg-brand-error/20 border-brand-error/50 text-brand-error-ink'}`}>
                 <div className="font-bold flex items-center gap-1.5">
                   {channelConnected ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
@@ -669,9 +678,9 @@ export const YouTubeUploadView: React.FC<YouTubeUploadViewProps> = ({
                           />
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <div>
+                          <div className="min-w-0">
                             <div className="text-xs font-bold text-brand-text">{variantLabel}</div>
-                            <div className="text-[11px] text-brand-text/60 truncate max-w-[160px] mono-font">{thumb.name}</div>
+                            <div className="text-[11px] text-brand-text/60 truncate max-w-full mono-font">{thumb.name}</div>
                           </div>
                           {isSelected && <CheckCircle2 className="w-4 h-4 text-brand-accent shrink-0" />}
                         </div>

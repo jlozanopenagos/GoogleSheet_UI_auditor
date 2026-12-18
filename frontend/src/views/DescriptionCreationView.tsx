@@ -6,6 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { ChevronDown, FileText, Pencil, Sparkles, Save, Loader2, AlertCircle, RefreshCw, Type } from 'lucide-react';
 import { ScriptRecord } from '../types';
 import { updateDescriptionField, updateTitleField, generateGeminiDescription, generateGeminiTitle } from '../services/api';
+import { isDemoModeBlockedError } from '../demo/config';
 
 interface DescriptionCreationViewProps {
   script: ScriptRecord | null;
@@ -149,6 +150,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
         `Gemini generated thumbnail title (${res.word_count} words, ${res.character_count} chars). Click 'Save title' to apply or regenerate for another angle.`
       );
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Gemini title generation failed.');
     } finally {
       setIsGeneratingTitle(false);
@@ -174,6 +176,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
       onScriptUpdated(updated);
       onSuccess(`Successfully saved YouTube Shorts title for ${script.ID} to Column J in Google Sheets.`);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Failed to update title in Google Sheet.');
     } finally {
       setIsUpdatingTitle(false);
@@ -198,6 +201,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
       onScriptUpdated(updated);
       onSuccess(`Successfully saved YouTube Shorts description for ${script.ID} to Column I in Google Sheets.`);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Failed to update description in Google Sheet.');
     } finally {
       setIsUpdating(false);
@@ -224,6 +228,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
       if (!descriptionProposal.receive(res.short_description)) return;
       onSuccess(`Gemini generated SEO description (${res.word_count} words, ${res.hashtags.length} hashtags). Click 'Save description' to apply.`);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Gemini generation failed.');
     } finally {
       setIsGenerating(false);
@@ -249,7 +254,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
       </header>
 
       {/* Short Title · Column J Card */}
-      <div className="editing-panel border rounded-2xl p-5 space-y-3">
+      <div className="editing-panel border rounded-2xl p-3.5 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brand-border">
           <div className="flex flex-wrap items-center gap-2">
             <Type className="w-4 h-4 text-brand-accent" />
@@ -266,7 +271,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
         )}
 
         {!initialTitle.trim() && <p className="text-xs text-brand-muted">Save a title before uploading to YouTube.</p>}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
           <input
             type="text"
             ref={titleHighlight.ref}
@@ -277,47 +282,49 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
             placeholder="Enter a YouTube Shorts title or generate one with Gemini"
             className="flex-1 px-4 py-2.5 editing-field border focus:border-brand-accent rounded-xl text-brand-text text-sm focus:ring-2 focus:ring-brand-accent/40 transition-all"
           />
-          <button
-            type="button"
-            onClick={handleGeminiGenerateTitle}
-            disabled={isGeneratingTitle || isUpdatingTitle}
-            title="Generate a fresh thumbnail title from Column D using Gemini"
-            className="workspace-action"
-          >
-            {isGeneratingTitle ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-brand-accent" />
-                <span>Generating...</span>
-              </>
-            ) : previousTitles.length > 0 ? (
-              <>
-                <RefreshCw className="w-4 h-4 text-brand-accent" />
-                <span>New title with Gemini</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4 text-brand-accent" />
-                <span>Generate title with Gemini</span>
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={handleSaveTitle}
-          aria-busy={isUpdatingTitle}
-            disabled={!isTitleSaveEnabled}
-            className="workspace-action workspace-action-primary workspace-action-large"
-          >
-            {isUpdatingTitle ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
-            <span>Save title</span>
-          </button>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleGeminiGenerateTitle}
+              disabled={isGeneratingTitle || isUpdatingTitle}
+              title="Generate a fresh thumbnail title from Column D using Gemini"
+              className="workspace-action flex-1 lg:flex-none"
+            >
+              {isGeneratingTitle ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-brand-accent" />
+                  <span>Generating...</span>
+                </>
+              ) : previousTitles.length > 0 ? (
+                <>
+                  <RefreshCw className="w-4 h-4 text-brand-accent" />
+                  <span>New title with Gemini</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 text-brand-accent" />
+                  <span>Generate title with Gemini</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveTitle}
+              aria-busy={isUpdatingTitle}
+              disabled={!isTitleSaveEnabled}
+              className="workspace-action workspace-action-primary workspace-action-large flex-1 lg:flex-none"
+            >
+              {isUpdatingTitle ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
+              <span>Save title</span>
+            </button>
+          </div>
         </div>
         <p role="status" className={`text-xs ${hasTitleChanged ? 'text-brand-warning' : 'text-brand-muted'}`}>
           {hasTitleChanged ? 'Title has unsaved changes' : initialTitle.trim() ? 'Title saved' : 'No saved title'}
         </p>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-brand-text/60">
-          <span className="truncate max-w-xl">
+          <span className="min-w-0 break-words">
             {hasExistingTitle ? (
               <>Current in sheet: <span className="text-brand-text/90 font-medium">"{initialTitle}"</span></>
             ) : (
@@ -369,7 +376,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
               <ChevronDown className="size-4" aria-hidden="true" />
               {showReference ? 'Hide reference description' : 'Show reference description'}
             </button>
-            <div id="editor-reference" className={`${showReference ? 'flex' : 'hidden'} lg:flex order-3 lg:order-none min-w-0 flex-col border border-brand-border rounded-xl p-4`}>
+            <div id="editor-reference" className={`${showReference ? 'flex' : 'hidden'} lg:flex order-3 lg:order-none min-w-0 flex-col border border-brand-border rounded-xl p-3.5 sm:p-4`}>
               <div className="flex items-center justify-between pb-3 border-b border-brand-border mb-3">
                 <div className="flex items-center gap-2">
                   <FileText className="h-4 w-4 text-brand-muted" aria-hidden="true" />
@@ -398,7 +405,7 @@ export const DescriptionCreationView: React.FC<DescriptionCreationViewProps> = (
             </div>
 
             {/* Right Column: Editable Column I Description */}
-            <div className="flex min-w-0 flex-col editing-panel border rounded-xl p-4">
+            <div className="flex min-w-0 flex-col editing-panel border rounded-xl p-3.5 sm:p-4">
               <div className="flex items-center justify-between pb-3 border-b border-brand-border mb-3">
                 <div className="flex items-center gap-2">
                   <Pencil className="h-4 w-4 text-brand-accent" aria-hidden="true" />

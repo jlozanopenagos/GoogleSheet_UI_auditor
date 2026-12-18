@@ -199,25 +199,40 @@ code, pre, textarea.mono-font, .mono-font {
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
+@media (min-width: 768px) and (max-width: 1279px) {
+  .workspace-tab {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.8125rem;
+    gap: 0.35rem;
+  }
+
+  .workspace-tab-symbol {
+    width: 1.45rem;
+    height: 1.45rem;
+  }
+}
+
 [data-control-hint] {
   position: relative;
 }
 
-[data-control-hint]:is(:hover, :focus-visible)::after {
-  content: attr(data-control-hint);
-  position: absolute;
-  z-index: 10;
-  top: calc(100% + 0.375rem);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid rgb(var(--palette-border));
-  border-radius: 4px;
-  background-color: rgb(var(--palette-card));
-  color: rgb(var(--palette-text));
-  font-size: 0.75rem;
-  pointer-events: none;
+@media (hover: hover) and (pointer: fine) {
+  [data-control-hint]:is(:hover, :focus-visible)::after {
+    content: attr(data-control-hint);
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 0.375rem);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid rgb(var(--palette-border));
+    border-radius: 4px;
+    background-color: rgb(var(--palette-card));
+    color: rgb(var(--palette-text));
+    font-size: 0.75rem;
+    pointer-events: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

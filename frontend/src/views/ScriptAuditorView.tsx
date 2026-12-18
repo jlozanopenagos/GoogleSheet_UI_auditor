@@ -6,6 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { ChevronDown, Check, Save, FileText, Pencil, Loader2, Calendar, Sparkles, AlertCircle } from 'lucide-react';
 import { ScriptRecord } from '../types';
 import { updateScriptFields, doctorScriptWithGemini } from '../services/api';
+import { isDemoModeBlockedError } from '../demo/config';
 
 interface ScriptAuditorViewProps {
   script: ScriptRecord | null;
@@ -105,6 +106,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
       if (!revisionProposal.receive(res.doctored_script)) return;
       onSuccess(`Script doctored with Gemini (${res.word_count} words). Click 'Save revisions' to push to Google Sheets.`);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Failed to doctor script with Gemini.');
     } finally {
       setIsDoctoring(false);
@@ -138,6 +140,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
       onScriptUpdated(updated);
       onSuccess(`Successfully updated script revisions and status for ${script.ID} in Google Sheets.`);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       setSaveError('Couldn’t save to Google Sheets. Your edits are still here.');
     } finally {
       setIsUpdating(false);
@@ -162,7 +165,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
       {/* Side-by-Side Dual Script Comparison */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
         {/* Right Column: Column D (SCRIPT_CHANGED - Editable) */}
-        <div className="flex min-w-0 flex-col lg:col-start-2 lg:row-start-1 auditor-revision border rounded-xl p-4">
+        <div className="flex min-w-0 flex-col lg:col-start-2 lg:row-start-1 auditor-revision border rounded-xl p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brand-border mb-3">
             <div className="flex items-center gap-2">
               <Pencil className="h-4 w-4 text-brand-accent" aria-hidden="true" />
@@ -291,7 +294,7 @@ export const ScriptAuditorView: React.FC<ScriptAuditorViewProps> = ({
           <ChevronDown className="size-4" aria-hidden="true" />
           {showReference ? 'Hide original script' : 'Show original script'}
         </button>
-        <div id="editor-reference" className={`${showReference ? 'flex' : 'hidden'} lg:flex lg:col-start-1 lg:row-start-1 min-w-0 flex-col rounded-xl border border-brand-border bg-brand-input p-4`}>
+        <div id="editor-reference" className={`${showReference ? 'flex' : 'hidden'} lg:flex lg:col-start-1 lg:row-start-1 min-w-0 flex-col rounded-xl border border-brand-border bg-brand-input p-3.5 sm:p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brand-border mb-3">
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-brand-muted" aria-hidden="true" />

@@ -33,6 +33,7 @@ import {
   renderSocialMediaImage,
   uploadSocialMediaTemplate,
 } from '../services/api';
+import { isDemoModeBlockedError } from '../demo/config';
 
 interface SocialMediaViewProps {
   script: ScriptRecord | null;
@@ -205,6 +206,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
       setEngagementQuestion(draft.engagement_question || '');
       onSuccess(`Drafted ${category.toUpperCase()} content in ${languageVariant}. Review fields and click Update Preview.`);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Failed generating draft content.');
     } finally {
       setIsDrafting(false);
@@ -218,6 +220,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
       const res = await previewSocialMediaImage(buildPayload());
       setPreview(res);
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       const msg = err.message || 'Failed generating 4:5 preview.';
       setLayoutError(msg);
       onError(msg);
@@ -238,6 +241,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
       onSuccess(`Saved 4:5 PNG to backend/data/social_media_outputs/${saved.relative_path}`);
       await loadAssets();
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       const msg = err.message || 'Failed rendering final image.';
       setLayoutError(msg);
       onError(msg);
@@ -268,6 +272,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
       onSuccess(`Uploaded master template ${res.filename} (${res.width}×${res.height}).`);
       await loadMatrix();
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || `Failed uploading template for ${slotKey}.`);
     } finally {
       setUploadingSlot(null);
@@ -280,6 +285,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
       setAssets((prev) => prev.filter((a) => a.asset_id !== assetId));
       onSuccess('Deleted saved social media image.');
     } catch (err: any) {
+      if (isDemoModeBlockedError(err)) return;
       onError(err.message || 'Failed deleting asset.');
     }
   };
@@ -345,67 +351,76 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
           </div>
 
           {matrix && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-brand-border text-left text-brand-muted">
-                    <th className="py-2 pr-3 font-semibold">Language Variant</th>
-                    {CATEGORY_OPTIONS.map((cat) => (
-                      <th key={cat.id} className="py-2 px-2 font-semibold">
-                        <span className="inline-flex items-center gap-1.5">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full inline-block"
-                            style={{ backgroundColor: cat.color }}
-                          />
-                          <span>{cat.label}</span>
-                        </span>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {LANGUAGE_VARIANT_OPTIONS.map((lang) => (
-                    <tr key={lang.id} className="border-b border-brand-border/50">
-                      <td className="py-2.5 pr-3 font-semibold text-brand-text whitespace-nowrap">
-                        {lang.label}
-                      </td>
-                      {CATEGORY_OPTIONS.map((cat) => {
-                        const slot = matrix.slots.find(
-                          (s) => s.language_variant === lang.id && s.category === cat.id
-                        );
-                        const slotKey = `${lang.id}/${cat.id}`;
-                        const isUploading = uploadingSlot === slotKey;
-                        return (
-                          <td key={cat.id} className="py-2 px-2">
-                            <div className="flex items-center justify-between gap-2 rounded-lg border border-brand-border/70 bg-brand-card/50 px-2.5 py-1.5">
-                              <span
-                                className={`font-semibold ${
-                                  slot?.exists ? 'text-brand-ready' : 'text-brand-warning'
-                                }`}
-                              >
-                                {slot?.exists ? `${slot.width}×${slot.height}` : 'Missing'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleTriggerSlotUpload(lang.id, cat.id)}
-                                disabled={isUploading}
-                                className="text-[11px] font-semibold text-brand-accent hover:underline flex items-center gap-1 cursor-pointer"
-                              >
-                                {isUploading ? (
-                                  <Loader2 className="w-3 h-3 animate-spin" />
-                                ) : (
-                                  <Upload className="w-3 h-3" />
-                                )}
-                                <span>{slot?.exists ? 'Replace' : 'Upload PNG'}</span>
-                              </button>
-                            </div>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="space-y-1 text-xs">
+              <div className="hidden lg:grid lg:grid-cols-[160px_repeat(4,minmax(0,1fr))] gap-2 border-b border-brand-border pb-2 text-brand-muted font-semibold">
+                <div className="pr-2">Language Variant</div>
+                {CATEGORY_OPTIONS.map((cat) => (
+                  <div key={cat.id} className="px-1">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full inline-block"
+                        style={{ backgroundColor: cat.color }}
+                      />
+                      <span>{cat.label}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {LANGUAGE_VARIANT_OPTIONS.map((lang) => (
+                <div
+                  key={lang.id}
+                  className="grid grid-cols-1 lg:grid-cols-[160px_repeat(4,minmax(0,1fr))] gap-2 py-2.5 border-b border-brand-border/50 last:border-b-0 items-center"
+                >
+                  <div className="font-semibold text-brand-text pr-2">
+                    {lang.label}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:contents gap-2">
+                    {CATEGORY_OPTIONS.map((cat) => {
+                      const slot = matrix.slots.find(
+                        (s) => s.language_variant === lang.id && s.category === cat.id
+                      );
+                      const slotKey = `${lang.id}/${cat.id}`;
+                      const isUploading = uploadingSlot === slotKey;
+                      return (
+                        <div
+                          key={cat.id}
+                          className="flex flex-col gap-1.5 rounded-lg border border-brand-border/70 bg-brand-card/50 px-2.5 py-2"
+                        >
+                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-muted lg:hidden">
+                            <span
+                              className="w-2 h-2 rounded-full inline-block shrink-0"
+                              style={{ backgroundColor: cat.color }}
+                            />
+                            <span>{cat.label}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`font-semibold ${
+                                slot?.exists ? 'text-brand-ready' : 'text-brand-warning'
+                              }`}
+                            >
+                              {slot?.exists ? `${slot.width}×${slot.height}` : 'Missing'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleTriggerSlotUpload(lang.id, cat.id)}
+                              disabled={isUploading}
+                              className="text-[11px] font-semibold text-brand-accent hover:underline flex items-center gap-1 cursor-pointer"
+                            >
+                              {isUploading ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Upload className="w-3 h-3" />
+                              )}
+                              <span>{slot?.exists ? 'Replace' : 'Upload PNG'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -414,7 +429,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
       {/* 2. Studio Workspace: Left Composer + Right 4:5 Preview & Saved Assets */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Composer */}
-        <div className="lg:col-span-7 bg-brand-surface border border-brand-border rounded-2xl p-5 shadow-xl space-y-5">
+        <div className="lg:col-span-7 bg-brand-surface border border-brand-border rounded-2xl p-3.5 sm:p-5 shadow-xl space-y-5">
           {/* Header & Variant/Category Pickers */}
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -879,7 +894,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
               )}
             </div>
 
-            <div className="aspect-[4/5] w-full rounded-xl overflow-hidden border border-brand-border bg-brand-dark flex items-center justify-center">
+            <div className="aspect-[4/5] w-full max-w-sm mx-auto lg:max-w-none rounded-xl overflow-hidden border border-brand-border bg-brand-dark flex items-center justify-center">
               {preview ? (
                 <img
                   src={preview.image_base64}
@@ -898,7 +913,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
           </div>
 
           {/* Saved Local Exports Gallery */}
-          <div className="bg-brand-surface border border-brand-border rounded-2xl p-5 shadow-xl space-y-3">
+          <div className="bg-brand-surface border border-brand-border rounded-2xl p-3.5 sm:p-5 shadow-xl space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-brand-text">
                 Saved Exports ({assets.length})
@@ -928,7 +943,7 @@ export const SocialMediaView: React.FC<SocialMediaViewProps> = ({
                     <img
                       src={asset.image_url}
                       alt={asset.filename}
-                      className="w-12 h-15 object-cover rounded-lg border border-brand-border shrink-0"
+                      className="w-12 aspect-[4/5] object-cover rounded-lg border border-brand-border shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-brand-text truncate mono-font">
